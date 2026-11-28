@@ -41,16 +41,14 @@ The **left column** holds the op tiles (drag them onto the grid). The **bottom b
 - **P** (Pusher) — a 1×1 mobile unit labelled A–H (up to 8). The tile you place is its start cell. A timeline command (`^ v < >`) sets its direction and it keeps walking that way, one cell per tick, until another command changes it; `.` (stop) halts it. Walking into a matrix cell shoves the whole matrix one cell the same way (a pusher starting under the matrix rides along inside it). Any moving pusher whose step cannot be executed — hitting the grid edge, a gap, another pusher, or trying to shove the matrix when it has nowhere to go — immediately ends the run as **FAIL**. If a transform (e.g. transpose) produces a footprint that extends off the grid, overlaps a gap, or overlaps a pusher, the run also ends as **FAIL**. A stopped pusher never causes a fail. Pushers act in letter order each tick, so A moves before B.
 - **×** (Gap) — dark impassable cells placed by the puzzle. Neither pushers nor any part of the matrix can enter them. Some puzzles require reshaping the matrix (e.g. transposing a 2×3 into a 3×2) to fit through a narrow gap corridor.
 
-**Op tiles** have at most one number, *k*, and all are one cell except the two [matrix ops](#two-sources-and-matrix-ops). A one-cell op acts either on the **whole matrix** or on **one edge** of it. The palette label is on the left; a placed tile shows its operation and value (`x2`, `+1`, `-3`).
+**Op tiles** have at most one number, *k*, and all are one cell except the two [matrix ops](#two-sources-and-matrix-ops). A one-cell op acts either on the **whole matrix** or on **one edge** of it. The palette label is on the left; a placed tile shows its operation and value (`x2`, `+1`, `+0`, `-3`). There is no subtract tile: give an add tile a negative *k*.
 
 | Palette | Op | Acts on | *k* (default) |
 |---------|----|---------|---------------|
 | `xk` | Scale: multiply by *k* | whole matrix | −9 to 9 (2) |
 | `xk^` | Scale | one edge | −9 to 9 (2) |
-| `+k` | Add *k* | whole matrix | 0 to 9 (1) |
-| `+k^` | Add | one edge | 0 to 9 (1) |
-| `-k` | Subtract *k* | whole matrix | 0 to 9 (1) |
-| `-k^` | Subtract | one edge | 0 to 9 (1) |
+| `+k` | Add *k* | whole matrix | −9 to 9 (1) |
+| `+k^` | Add | one edge | −9 to 9 (1) |
 | `T` | Transpose | whole matrix | — |
 | `R90` | Rotate 90° clockwise (swaps the dimensions) | whole matrix | — |
 | `FLh` | Flip left-right (reverse the columns) | whole matrix | — |
@@ -62,7 +60,7 @@ An **edge** is the top row, right column, bottom row or left column of the matri
 
 A one-cell op fires once when a matrix first covers its cell, and re-arms after that matrix leaves it. With two matrices each one fires and re-arms tiles independently.
 
-Each puzzle only offers the op tiles it needs in the palette (the pusher, **[Mv]** move tool, and eraser are always there). A puzzle with no `ops` list offers the ten ops above; **M+** and **Mx** appear only when a puzzle lists them.
+Each puzzle only offers the op tiles it needs in the palette (the pusher, **[Mv]** move tool, and eraser are always there). A puzzle with no `ops` list offers the eight ops above; **M+** and **Mx** appear only when a puzzle lists them.
 
 ### Two sources and matrix ops
 
@@ -96,11 +94,11 @@ Progress is saved by puzzle and world id (the file or folder name without its nu
 
 A built-in puzzle editor is accessible from the title screen — press **E** or click **(E) Editor**.
 
-The editor has the same 10×10 grid as the game and a bottom palette with **SRC** (Source), **SRC2** (second source), **SNK** (Sink), **GAP**, the pusher **P**, all twelve op tiles and **Erase**; **Back**, **Test**, **Copy** and **Paste** sit at the right end of the palette. Every tile you place is exported as locked, but stays editable inside the editor: click the thirds of an op tile to change *k* or turn its edge, as in the game. Select **Erase** and click a tile to remove it (any cell of a source or matrix op works), or right-click it. **M+** and **Mx** are turned as in the game: click either cell of a placed tile, click the selected palette button again, or press `T` (not while typing the name). The puzzle has two sources only while **SRC2** is on the grid; if **SRC2** is placed without **SRC**, **Copy** and **Test** put Source 1 on a spot that does not overlap it. Placing a tool, including the Sink, never replaces an occupied cell. Up to 8 pushers can be placed; each gets the lowest free letter (A–H), which is saved with the puzzle. The right-hand HUD lets you:
+The editor has the same 10×10 grid as the game and a bottom palette with **SRC** (Source), **SRC2** (second source), **SNK** (Sink), **GAP**, the pusher **P**, all ten op tiles and **Erase**; **Back**, **Test**, **Copy** and **Paste** sit at the right end of the palette. Every tile you place is exported as locked, but stays editable inside the editor: click the thirds of an op tile to change *k* or turn its edge, as in the game. Select **Erase** and click a tile to remove it (any cell of a source or matrix op works), or right-click it. **M+** and **Mx** are turned as in the game: click either cell of a placed tile, click the selected palette button again, or press `T` (not while typing the name). The puzzle has two sources only while **SRC2** is on the grid; if **SRC2** is placed without **SRC**, **Copy** and **Test** put Source 1 on a spot that does not overlap it. Placing a tool, including the Sink, never replaces an occupied cell. Up to 8 pushers can be placed; each gets the lowest free letter (A–H), which is saved with the puzzle. The right-hand HUD lets you:
 
 - Set the **puzzle name** (click the name field to type)
 - Edit the **INPUT 1**, **INPUT 2** (switch with **#1** / **#2**) and **TARGET** matrices (rows/cols spinners and click-to-edit value cells). A source that no longer fits after a resize is removed
-- Choose which ops the player can freely use (**op allowlist** toggles; with nothing selected, or exactly the ten one-cell ops, those ten are offered; **M+** / **Mx** are offered only when toggled on. After pasting a puzzle with `ops = {}`, none are offered until a toggle is clicked)
+- Choose which ops the player can freely use (**op allowlist** toggles; with nothing selected, or exactly the eight one-cell ops, those eight are offered; **M+** / **Mx** are offered only when toggled on. After pasting a puzzle with `ops = {}`, none are offered until a toggle is clicked)
 
 The editor has no controls for fixed palette ops (`fixed_ops`) and does not display them, but it keeps a pasted list, and an empty `ops = {}`, through **Paste**, **Test** and **Copy**. The list stays until you paste another puzzle or leave the editor for the title screen.
 

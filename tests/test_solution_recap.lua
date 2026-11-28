@@ -360,7 +360,7 @@ do
     local cases = {
         { op = "edge_scale", edge = "top",    scalar = -3, arrow = "^", text = "x-3", locked = true },
         { op = "edge_add",   edge = "right",  scalar = 4,  arrow = ">", text = "+4",  fixed = true },
-        { op = "edge_sub",   edge = "bottom", scalar = 5,  arrow = "v", text = "-5" },
+        { op = "edge_add",   edge = "bottom", scalar = -5, arrow = "v", text = "-5" },
         { op = "edge_scale", edge = "left",   scalar = 6,  arrow = "<", text = "x6" },
     }
 

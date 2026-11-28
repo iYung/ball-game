@@ -260,7 +260,7 @@ UI.overlaps(a, b)             -- positive-area intersection (shared edges do not
 | Level select | `world:<n>` | world name, or `[?]` when locked | button | one tab per world; locked tabs are disabled. `selected` marks the current world. Rects are computed in `draw`. Listed first. |
 | Level select | `puzzle:<index>` | puzzle name | button | one per row of the current world. `selected` marks the highlighted row. Hover changes the selection only on mouse **movement**. |
 | Matrix | `palette:pusher` | `P` | button | `selected` when this tool is active |
-| Matrix | `palette:<op>` | `xk` `xk^` `+k` `+k^` `-k` `-k^` `T` `R90` `FLh` `FLv`; `M+` / `Mx` plus the tool's arrow (e.g. `M+>`, `Mxv`) | button | `<op>` is the op **name** from `lua/game/ops.lua`, e.g. `palette:edge_add`, `palette:matrix_mul`. A matrix op's label changes when the tool turns, so click it by id; clicking it while selected turns it |
+| Matrix | `palette:<op>` | `xk` `xk^` `+k` `+k^` `T` `R90` `FLh` `FLv`; `M+` / `Mx` plus the tool's arrow (e.g. `M+>`, `Mxv`) | button | `<op>` is the op **name** from `lua/game/ops.lua`, e.g. `palette:edge_add`, `palette:matrix_mul`. A matrix op's label changes when the tool turns, so click it by id; clicking it while selected turns it |
 | Matrix | `palette:fixed:<op>` | preset + `!` (e.g. `x-1!`, `x3>!`, `FLv!`, `M+>!`) | button | |
 | Matrix | `palette:scroll_up` / `palette:scroll_down` | `^` / `v` | button | only when the ops column overflows (no shipped puzzle does). Each click scrolls one row; `enabled` is false at either end. Only on-screen palette buttons are in the registry. |
 | Matrix | `palette:drag` / `palette:erase` | `Mv` / `[X]` | button | erase is `selected` when nothing is selected |
@@ -272,7 +272,7 @@ UI.overlaps(a, b)             -- positive-area intersection (shared edges do not
 | Matrix | `slot:<lane>:<tick>` | same as id | slot | lane 1-4, tick is the real tick number. Only slots in the visible window are listed. `enabled = not running`. |
 | Editor | `editor:pal:<tool>` | `SRC` `SRC2` `SNK` `GAP` `P`, op labels (matrix ops with arrow), `Erase` | button | `<tool>` is `source`, `source2`, `sink`, `gap`, `pusher`, an op name or `erase` |
 | Editor | `editor:back` `editor:test` `editor:copy` `editor:paste` | `Back` `Test` `Copy` `Paste` | button | |
-| Editor | `editor:name`, `editor:allow:<op>` | name text / op label | button | the ten one-cell ops |
+| Editor | `editor:name`, `editor:allow:<op>` | name text / op label | button | the eight one-cell ops |
 | Editor | `editor:allow_matrix:<op>` | `M+` `Mx` | button | `matrix_add`, `matrix_mul` |
 | Editor | `editor:input_sel:<n>` | `#1` `#2` | button | which input the spinners and `editor:input_cell:*` edit; `selected` marks it |
 | Editor | `editor:input_rows_dec` etc. | `-` `+` | button | also `_rows_inc`, `_cols_dec`, `_cols_inc`, and the same for `target` |

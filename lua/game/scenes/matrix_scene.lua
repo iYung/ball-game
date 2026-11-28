@@ -95,7 +95,7 @@ local DIR_ARROWS = { right="->", left="<-", up="^", down="v" }
 local PALETTE_BUTTONS = { { kind="pusher", label="P" }, { sep=true } }
 for i, op in ipairs(Ops.ORDER) do
     table.insert(PALETTE_BUTTONS, { kind="op", op=op, label=Ops.label(op) })
-    if i == 6 then table.insert(PALETTE_BUTTONS, { sep=true }) end
+    if i == 4 then table.insert(PALETTE_BUTTONS, { sep=true }) end
 end
 -- The two-cell ops stay in the shape group (a separator of their own would overflow).
 for _, op in ipairs(Ops.MATRIX_ORDER) do

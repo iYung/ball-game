@@ -2,8 +2,8 @@
 -- click-in-thirds editing rules and the two-cell matrix ops. No LOVE calls.
 local Ops = {}
 
--- Palette and allowlist order; separator after the 6th.
-Ops.ORDER  = { "scalar_mul", "edge_scale", "scalar_add", "edge_add", "scalar_sub", "edge_sub",
+-- Palette and allowlist order; separator after the 4th.
+Ops.ORDER  = { "scalar_mul", "edge_scale", "scalar_add", "edge_add",
                "transpose", "rotate_90", "flip_h", "flip_v" }
 Ops.EDGES  = { "top", "right", "bottom", "left" }  -- clockwise
 Ops.ARROWS = { top="^", right=">", bottom="v", left="<" }
@@ -20,15 +20,13 @@ Ops.OFFSETS = {
 }
 
 local SCALE = { default = 2, min = -9, max = 9 }
-local SHIFT = { default = 1, min = 0,  max = 9 }
+local SHIFT = { default = 1, min = -9, max = 9 }
 
 local DEFS = {
     scalar_mul = { label = "xk",  prefix = "x", k = SCALE },
     edge_scale = { label = "xk^", prefix = "x", k = SCALE, edge = true },
     scalar_add = { label = "+k",  prefix = "+", k = SHIFT },
     edge_add   = { label = "+k^", prefix = "+", k = SHIFT, edge = true },
-    scalar_sub = { label = "-k",  prefix = "-", k = SHIFT },
-    edge_sub   = { label = "-k^", prefix = "-", k = SHIFT, edge = true },
     transpose  = { label = "T"   },
     rotate_90  = { label = "R90" },
     flip_h     = { label = "FLh" },
@@ -134,10 +132,15 @@ function Ops.click(op, params, part)
     end
 end
 
--- The text in the middle of a tile. "-0" is intentional: it names scalar_sub 0.
+-- The text in the middle of a tile. Add ops take their sign from k: +3, +0, -3.
 function Ops.tile_text(op, params)
     if not Ops.has_scalar(op) then return Ops.label(op) end
-    return DEFS[op].prefix .. tostring(Ops.params(op, params).scalar)
+    local prefix, k = DEFS[op].prefix, Ops.params(op, params).scalar
+    if prefix == "+" then
+        if k == 0 then return "+0" end  -- also -0, which prints as "-0"
+        if k < 0 then prefix = "" end
+    end
+    return prefix .. tostring(k)
 end
 
 -- Palette label of a fixed (preset, uneditable) op button.

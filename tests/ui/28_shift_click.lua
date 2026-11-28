@@ -55,10 +55,10 @@ local function open_puzzle_1()
     })
 end
 
-local function open_fixed_pieces(id, name)
+local function open_advanced(id, name)
     return S.steps({
         { press = "return" },
-        S.arrows("fixed_pieces"),
+        S.arrows("advanced"),
         { click_button = S.row(id) },
         { assert_text = name },
     })
@@ -340,7 +340,7 @@ do
 end
 
 do
-    local steps = open_fixed_pieces("fixed_player", "Fixed Tools, Bent Path")
+    local steps = open_advanced("add_only", "Add Only")
     add(steps, { click_button = { id = "palette:fixed:scalar_mul" } })
     shift(steps, 5, 2)
     expect(steps, 5, 2, "scalar_mul", -1)
@@ -353,7 +353,7 @@ do
 end
 
 do
-    local steps = open_fixed_pieces("locked_scale", "Locked Scale, Full Maze")
+    local steps = open_advanced("locked_scale", "Locked Scale, Full Maze")
     expect(steps, 5, 3, "edge_scale", 3, "top")
     add(steps, { click_button = { id = "palette:scalar_mul" } })
     for _, part in ipairs({ "left", "centre", "right" }) do

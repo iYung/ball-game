@@ -82,21 +82,69 @@ local function key(m)
     return table.concat(parts, ",")
 end
 
+-- The matrices that one tile of the palette turns into the target, as a key set,
+-- plus the tiles that cannot be run backwards (x0) and so must be tried forwards.
+local function one_step_from(tiles, target)
+    local keys, forward = {}, {}
+    local opposite = { scalar_add = "scalar_sub", scalar_sub = "scalar_add",
+                       edge_add = "edge_sub", edge_sub = "edge_add" }
+    local repeats = { transpose = 1, flip_h = 1, flip_v = 1, rotate_90 = 3 }
+    for _, tile in ipairs(tiles) do
+        local op, params = tile.op, tile.params or {}
+        local before = nil
+        if repeats[op] then
+            before = target
+            for _ = 1, repeats[op] do before = Sim.apply_op(tile, before) end
+        elseif opposite[op] then
+            local k = params.scalar or Ops.params(op).scalar
+            before = Sim.apply_op(
+                { kind = "op", op = opposite[op], params = { edge = params.edge, scalar = k } },
+                target)
+        else
+            assert(op == "scalar_mul" or op == "edge_scale", "cannot invert " .. op)
+            local k = params.scalar or Ops.params(op).scalar
+            if k == 0 then
+                forward[#forward + 1] = tile
+            else
+                before = Sim.apply_op(
+                    { kind = "op", op = op, params = { edge = params.edge, scalar = 1 / k } },
+                    target)
+                -- Every shipped value is an integer, so a fraction is unreachable.
+                for _, row in ipairs(before.values) do
+                    for c, v in ipairs(row) do
+                        local whole = math.floor(v + 0.5)
+                        if math.abs(v - whole) < 1e-9 then row[c] = whole == 0 and 0 or whole end
+                    end
+                end
+            end
+        end
+        if before then keys[key(before)] = true end
+    end
+    return keys, forward
+end
+
 -- Length of the shortest chain of at most `limit` tiles that turns the input into
--- the target, or nil. Breadth first; the last level is compared but not stored.
+-- the target, or nil. Breadth first; the last tile of each chain is found by
+-- working back from the target, so the longest chains are never expanded.
 local function shortest(def, limit)
     local tiles  = palette(def)
     local input  = matrix(def.input)
     local target = matrix(def.target)
     if input:equals(target) then return 0 end
+    local last, forward = one_step_from(tiles, target)
     local seen, frontier = { [key(input)] = true }, { input }
     for length = 1, limit do
-        local reached = {}
         for _, m in ipairs(frontier) do
-            for _, tile in ipairs(tiles) do
-                local result = Sim.apply_op(tile, m)
-                if result:equals(target) then return length end
-                if length < limit then
+            if last[key(m)] then return length end
+            for _, tile in ipairs(forward) do
+                if Sim.apply_op(tile, m):equals(target) then return length end
+            end
+        end
+        if length < limit then
+            local reached = {}
+            for _, m in ipairs(frontier) do
+                for _, tile in ipairs(tiles) do
+                    local result = Sim.apply_op(tile, m)
                     local k = key(result)
                     if not seen[k] then
                         seen[k] = true
@@ -104,8 +152,8 @@ local function shortest(def, limit)
                     end
                 end
             end
+            frontier = reached
         end
-        frontier = reached
     end
     return nil
 end

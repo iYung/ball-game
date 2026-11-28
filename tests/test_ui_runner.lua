@@ -382,4 +382,110 @@ do
     print("PASS: ui_runner: drag step")
 end
 
+-- virtual keys ---------------------------------------------------------------
+do
+    local down = love.keyboard.isDown
+    assert(down("lshift") == false and down("lshift", "rshift") == false, "no key down by default")
+    Stubs.set_key_down("lshift", true)
+    assert(down("lshift") == true, "single argument")
+    assert(down("lshift", "rshift") == true, "first argument position")
+    assert(down("rshift", "lshift") == true, "second argument position")
+    assert(down("rshift") == false, "other key stays up")
+    Stubs.set_key_down("lshift", false)
+    assert(down("lshift", "rshift") == false, "released")
+    Stubs.set_key_down("rshift", true)
+    assert(down("lshift", "rshift") == true, "rshift in second position")
+    Stubs.reset_keys()
+    assert(down("lshift", "rshift") == false, "reset_keys clears all")
+
+    -- A spec starts with every key up.
+    Stubs.set_key_down("lshift", true)
+    local s = fake_scene({ btn("a", "A", 0, 0, 10, 10) })
+    local held
+    function s:mouse_pressed() held = love.keyboard.isDown("lshift", "rshift") end
+    local ok, err = run(s, { { click_button = "A" } })
+    assert(ok, tostring(err))
+    assert(held == false, "key held before the spec is cleared")
+    print("PASS: ui_runner: virtual keys")
+end
+
+-- shift = true on click_cell / click_button ----------------------------------
+do
+    local s = fake_scene({
+        btn("b:go", "Go", 0, 0, 60, 20),
+        { id = "cell:1,1", label = "cell 1,1", kind = "cell",
+          rect = { x = 100, y = 100, w = 60, h = 60 }, enabled = true },
+    })
+    local seen, after = {}, {}
+    function s:mouse_pressed(_x, _y, b)
+        seen[#seen + 1] = { love.keyboard.isDown("lshift", "rshift"), b }
+    end
+    -- update runs in the frame after the click: Shift must already be released.
+    function s:update() after[#after + 1] = love.keyboard.isDown("lshift", "rshift") end
+    local ok, err = run(s, {
+        { click_cell = { 1, 1, shift = true } },
+        { click_cell = { 1, 1 } },
+        { click_button = { id = "b:go", shift = true } },
+        { click_button = { id = "b:go" } },
+        { click_button = { label = "Go", shift = true, part = "left" } },
+        { click_button = "Go" },
+        { right_click_cell = { 1, 1, shift = true } },
+        { right_click_button = { id = "b:go", shift = true } },
+        { right_click_button = "Go" },
+    })
+    assert(ok, tostring(err))
+    local want = { true, false, true, false, true, false, true, true, false }
+    local buttons = { 1, 1, 1, 1, 1, 1, 2, 2, 2 }
+    assert(#seen == #want, "press count " .. #seen)
+    for i = 1, #want do
+        assert(seen[i][1] == want[i] and seen[i][2] == buttons[i], "shift state at click " .. i)
+    end
+    for i, held in ipairs(after) do assert(held == false, "shift held during frame " .. i) end
+    print("PASS: ui_runner: shift clicks")
+end
+
+-- part on click_button -------------------------------------------------------
+do
+    local s = fake_scene({ btn("b:go", "Go", 100, 100, 44, 21) })
+    local ok, err = run(s, {
+        { click_button = { id = "b:go", part = "left" } },
+        { click_button = { id = "b:go", part = "centre" } },
+        { click_button = { label = "Go", part = "right" } },
+        { right_click_button = { id = "b:go", part = "left" } },
+    })
+    assert(ok, tostring(err))
+    local xs = { 107, 122, 137, 107 }
+    assert(#s.presses == #xs, "press count " .. #s.presses)
+    for i, x in ipairs(xs) do
+        assert(s.presses[i][1] == x and s.presses[i][2] == 111,
+               "click " .. i .. " at " .. s.presses[i][1] .. "," .. s.presses[i][2])
+    end
+
+    ok, err = run(s, { { click_button = { id = "b:go", part = "top", shift = true } } })
+    expect_fail(ok, err, "bad part 'top'")
+    assert(#s.presses == #xs, "bad part does not click")
+
+    local c = fake_scene({ { id = "cell:1,1", label = "cell 1,1", kind = "cell",
+                             rect = { x = 0, y = 0, w = 10, h = 10 }, enabled = true } })
+    ok, err = run(c, { { click_cell = { 1, 1, part = "top" } } })
+    expect_fail(ok, err, "bad cell part 'top'")
+    print("PASS: ui_runner: click_button part")
+end
+
+-- shift does not leak out of a spec that errored -----------------------------
+do
+    local s = fake_scene({ btn("a", "A", 0, 0, 10, 10) })
+    local held
+    function s:mouse_pressed()
+        held = love.keyboard.isDown("lshift")
+        error("boom")
+    end
+    local ok, err = run(s, { { click_button = { id = "a", shift = true } } })
+    expect_fail(ok, err, "boom")
+    assert(held == true, "shift was held during the failing click")
+    assert(love.keyboard.isDown("lshift", "rshift") == false, "shift released after failed spec")
+    Progress.reset()
+    print("PASS: ui_runner: shift released after a failing spec")
+end
+
 print("ALL TESTS PASSED")

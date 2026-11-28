@@ -26,7 +26,7 @@ local function scaled(m, k) return m:scalar_mul(k) end
 do
     local _, a, b, target = load("take_away")
     assert(add(a, scaled(b, -1)):equals(target), "target is INPUT 1 - INPUT 2")
-    for k = -9, 9 do
+    for k = -99, 99 do
         assert(not add(scaled(a, k), b):equals(target), "scaling INPUT 1 misses, k = " .. k)
         assert(not scaled(add(a, b), k):equals(target), "scaling the sum misses, k = " .. k)
     end
@@ -39,7 +39,7 @@ do
     assert(add(a2, bf):equals(target), "target is 2 x INPUT 1 + FLh(INPUT 2)")
     assert(not add(a, bf):equals(target), "skipping the scale misses")
     assert(not add(a2, b):equals(target), "skipping the flip misses")
-    for k = -9, 9 do
+    for k = -99, 99 do
         assert(not scaled(add(a, b), k):equals(target), "scaling only the sum misses")
         assert(not scaled(add(a, b):flip_h(), k):equals(target), "preparing only the sum misses")
         assert(not add(scaled(a, k), b):flip_h():equals(target), "flipping the sum misses")

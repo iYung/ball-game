@@ -16,12 +16,12 @@ end
 
 -- id, label, scalar default, min, max, has edge
 local CASES = {
-    { "scalar_mul", "xk",  2,   -9,  9,   false },
-    { "edge_scale", "xk^", 2,   -9,  9,   true  },
-    { "scalar_add", "+k",  1,   0,   9,   false },
-    { "edge_add",   "+k^", 1,   0,   9,   true  },
-    { "scalar_sub", "-k",  1,   0,   9,   false },
-    { "edge_sub",   "-k^", 1,   0,   9,   true  },
+    { "scalar_mul", "xk",  2,   -99, 99,  false },
+    { "edge_scale", "xk^", 2,   -99, 99,  true  },
+    { "scalar_add", "+k",  1,   0,   99,  false },
+    { "edge_add",   "+k^", 1,   0,   99,  true  },
+    { "scalar_sub", "-k",  1,   0,   99,  false },
+    { "edge_sub",   "-k^", 1,   0,   99,  true  },
     { "transpose",  "T",   nil, nil, nil, false },
     { "rotate_90",  "R90", nil, nil, nil, false },
     { "flip_h",     "FLh", nil, nil, nil, false },
@@ -55,13 +55,45 @@ for i, case in ipairs(CASES) do
         Ops.click(op, p, "left")
         eq(p.scalar, default - 1, op .. " left from missing")
         p = Ops.params(op)
-        for _ = 1, 25 do Ops.click(op, p, "left") end
+        for _ = 1, 25 do Ops.click(op, p, "left", 10) end
         eq(p.scalar, min, op .. " clamps at min")
-        for _ = 1, 25 do Ops.click(op, p, "right") end
+        for _ = 1, 25 do Ops.click(op, p, "right", 10) end
         eq(p.scalar, max, op .. " clamps at max")
         Ops.click(op, p, "centre")
         eq(p.scalar, max, op .. " centre keeps k")
         eq(p.edge, edge and "right" or nil, op .. " centre edge")
+
+        -- step: nil moves by 1, 10 moves by 10, both clamp without wrapping
+        p = {}
+        Ops.click(op, p, "right", nil)
+        eq(p.scalar, default + 1, op .. " nil step right")
+        Ops.click(op, p, "left", nil)
+        eq(p.scalar, default, op .. " nil step left")
+        p = {}
+        Ops.click(op, p, "right", 10)
+        eq(p.scalar, default + 10, op .. " step 10 right from missing")
+        Ops.click(op, p, "right", 10)
+        eq(p.scalar, default + 20, op .. " step 10 right")
+        Ops.click(op, p, "left", 10)
+        eq(p.scalar, default + 10, op .. " step 10 left")
+        p = {}
+        Ops.click(op, p, "left", 10)
+        eq(p.scalar, math.max(min, default - 10), op .. " step 10 left from missing")
+        p = { scalar = 95 }
+        Ops.click(op, p, "right", 10)
+        eq(p.scalar, 99, op .. " step 10 clamps near max")
+        Ops.click(op, p, "right", 10)
+        eq(p.scalar, 99, op .. " step 10 stays at max")
+        local near_min = min < 0 and -95 or 5
+        p = { scalar = near_min }
+        Ops.click(op, p, "left", 10)
+        eq(p.scalar, min, op .. " step 10 clamps near min")
+        Ops.click(op, p, "left", 10)
+        eq(p.scalar, min, op .. " step 10 stays at min")
+        p = Ops.params(op, { scalar = 42 })
+        Ops.click(op, p, "centre", 10)
+        eq(p.scalar, 42, op .. " centre with step keeps k")
+        eq(p.edge, edge and "right" or nil, op .. " centre with step turns once")
         eq(Ops.validate(op, { scalar = min }), true, op .. " min valid")
         eq(Ops.validate(op, { scalar = max }), true, op .. " max valid")
         for _, bad in ipairs({ min - 1, max + 1, 1.5, "2", 0 / 0, math.huge }) do
@@ -74,6 +106,8 @@ for i, case in ipairs(CASES) do
             local p = {}
             Ops.click(op, p, part)
             same(p, {}, op .. " " .. part .. " does nothing")
+            Ops.click(op, p, part, 10)
+            same(p, {}, op .. " " .. part .. " ignores step")
         end
         eq(Ops.tile_text(op), label, op .. " tile_text")
         eq(Ops.fixed_label(op), label .. "!", op .. " fixed_label")

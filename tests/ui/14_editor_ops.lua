@@ -5,8 +5,8 @@ local function add(steps, ...)
     for _, s in ipairs({ ... }) do steps[#steps + 1] = s end
 end
 
-local function repeat_click(steps, x, y, part, n)
-    for _ = 1, n do add(steps, { click_cell = { x, y, part = part } }) end
+local function repeat_click(steps, x, y, part, n, shift)
+    for _ = 1, n do add(steps, { click_cell = { x, y, part = part, shift = shift } }) end
 end
 
 local function pick(steps, tool)
@@ -23,9 +23,9 @@ local specs = {}
 
 local whole = {
     -- op, default, min, max, text at max, text at min
-    { "scalar_mul", 2, -9, 9, "x9", "x-9" },
-    { "scalar_add", 1,  0, 9, "+9", "+0"  },
-    { "scalar_sub", 1,  0, 9, "-9", "-0"  },
+    { "scalar_mul", 2, -99, 99, "x99", "x-99" },
+    { "scalar_add", 1,   0, 99, "+99", "+0"   },
+    { "scalar_sub", 1,   0, 99, "-99", "-0"   },
 }
 for _, w in ipairs(whole) do
     local op, default, min, max, max_text, min_text = unpack(w)
@@ -35,11 +35,12 @@ for _, w in ipairs(whole) do
     expect(steps, 4, 4, op, default)
     add(steps, { click_cell = { 4, 4, part = "centre" } })
     expect(steps, 4, 4, op, default)
-    repeat_click(steps, 4, 4, "right", max - default)
+    -- Shift-clicks step by 10, so the limits are a few clicks away
+    repeat_click(steps, 4, 4, "right", math.ceil((max - default) / 10), true)
     expect(steps, 4, 4, op, max)
     add(steps, { assert_text = max_text }, { click_cell = { 4, 4, part = "right" } })
     expect(steps, 4, 4, op, max)
-    repeat_click(steps, 4, 4, "left", max - min)
+    repeat_click(steps, 4, 4, "left", math.ceil((max - min) / 10), true)
     expect(steps, 4, 4, op, min)
     add(steps, { assert_text = min_text }, { assert_no_text = max_text },
         { click_cell = { 4, 4, part = "left" } })
@@ -129,6 +130,42 @@ specs[#specs + 1] = {
     },
 }
 
+specs[#specs + 1] = {
+    name  = "pasted locked k tiles at the limits load and survive Copy and Paste",
+    given = { solved = {} },
+    steps = {
+        { click_button  = "Editor" },
+        { set_clipboard = [[return {
+    locked = {
+        { kind="op", op="edge_scale", x=4, y=6, params={scalar=-99, edge="bottom"} },
+        { kind="op", op="scalar_add", x=6, y=3, params={scalar=99} },
+    },
+    input  = { rows=2, cols=2, values={ {1,2},{3,4} } },
+    target = { rows=2, cols=2, values={ {1,2},{3,4} } },
+}]] },
+        { click_button  = { id = "editor:paste" } },
+        { assert_tile   = { x = 4, y = 6, kind = "op", op = "edge_scale", scalar = -99, edge = "bottom" } },
+        { assert_tile   = { x = 6, y = 3, kind = "op", op = "scalar_add", scalar = 99 } },
+        { assert_text   = "x-99" },
+        { assert_text   = "+99" },
+        -- replace the clipboard so that only Copy can supply the next Paste
+        { set_clipboard = "" },
+        { click_button  = { id = "editor:copy" } },
+        { click_button  = { id = "editor:pal:erase" } },
+        { click_cell    = { 4, 6 } },
+        { click_cell    = { 6, 3 } },
+        { assert_tile   = { x = 4, y = 6 } },
+        { assert_tile   = { x = 6, y = 3 } },
+        { assert_no_text = "x-99" },
+        { assert_no_text = "+99" },
+        { click_button  = { id = "editor:paste" } },
+        { assert_tile   = { x = 4, y = 6, kind = "op", op = "edge_scale", scalar = -99, edge = "bottom" } },
+        { assert_tile   = { x = 6, y = 3, kind = "op", op = "scalar_add", scalar = 99 } },
+        { assert_text   = "x-99" },
+        { assert_text   = "+99" },
+    },
+}
+
 -- Erasing -------------------------------------------------------------------
 
 do
@@ -183,8 +220,8 @@ local rejected = {
     { "removed op in locked", "", [[{ kind="op", op="negate", x=3, y=3 },]], "Unsupported op: negate" },
     { "removed op in ops list", [[ops = { "swap_rows" },]], "", "Unsupported op: swap_rows" },
     { "unknown edge", "", [[{ kind="op", op="edge_add", x=3, y=3, params={edge="middle"} },]], "Invalid edge: middle" },
-    { "scalar out of range", "", [[{ kind="op", op="scalar_add", x=3, y=3, params={scalar=12} },]],
-      "Invalid scalar for scalar_add: 12" },
+    { "scalar out of range", "", [[{ kind="op", op="scalar_add", x=3, y=3, params={scalar=100} },]],
+      "Invalid scalar for scalar_add: 100" },
     { "fractional scalar", "", [[{ kind="op", op="edge_scale", x=3, y=3, params={scalar=1.5} },]],
       "Invalid scalar for edge_scale: 1.5" },
 }

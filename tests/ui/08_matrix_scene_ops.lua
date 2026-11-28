@@ -40,8 +40,8 @@ local function pick(steps, tool)
     add(steps, { click_button = { id = "palette:" .. tool } })
 end
 
-local function click(steps, x, y, part, n)
-    for _ = 1, n or 1 do add(steps, { click_cell = { x, y, part = part } }) end
+local function click(steps, x, y, part, n, shift)
+    for _ = 1, n or 1 do add(steps, { click_cell = { x, y, part = part, shift = shift } }) end
 end
 
 local function expect(steps, x, y, op, scalar, edge)
@@ -61,12 +61,12 @@ end
 
 local k_ops = {
     -- op, default, min, max, text at default, text at max, text at min, edge
-    { "scalar_mul", 2, -9, 9, "x2", "x9", "x-9" },
-    { "edge_scale", 2, -9, 9, "x2", "x9", "x-9", "top" },
-    { "scalar_add", 1,  0, 9, "+1", "+9", "+0"  },
-    { "edge_add",   1,  0, 9, "+1", "+9", "+0",  "top" },
-    { "scalar_sub", 1,  0, 9, "-1", "-9", "-0"  },
-    { "edge_sub",   1,  0, 9, "-1", "-9", "-0",  "top" },
+    { "scalar_mul", 2, -99, 99, "x2", "x99", "x-99" },
+    { "edge_scale", 2, -99, 99, "x2", "x99", "x-99", "top" },
+    { "scalar_add", 1,   0, 99, "+1", "+99", "+0"   },
+    { "edge_add",   1,   0, 99, "+1", "+99", "+0",   "top" },
+    { "scalar_sub", 1,   0, 99, "-1", "-99", "-0"   },
+    { "edge_sub",   1,   0, 99, "-1", "-99", "-0",   "top" },
 }
 for _, o in ipairs(k_ops) do
     local op, default, min, max, default_text, max_text, min_text, edge = unpack(o)
@@ -88,14 +88,16 @@ for _, o in ipairs(k_ops) do
     click(steps, 5, 2, "left")
     expect(steps, 5, 2, op, default, edge)
 
-    click(steps, 5, 2, "right", max - default)
+    -- Shift-clicks step by 10: 10 reach max from the default (up to 100 away).
+    click(steps, 5, 2, "right", 10, true)
     expect(steps, 5, 2, op, max, edge)
     add(steps, { assert_text = max_text })
     click(steps, 5, 2, "right")
     expect(steps, 5, 2, op, max, edge)
     add(steps, { assert_text = max_text })
 
-    click(steps, 5, 2, "left", max - min)
+    -- 20 cover the widest range, -99..99.
+    click(steps, 5, 2, "left", 20, true)
     expect(steps, 5, 2, op, min, edge)
     add(steps, { assert_text = min_text }, { assert_no_text = max_text })
     click(steps, 5, 2, "left")

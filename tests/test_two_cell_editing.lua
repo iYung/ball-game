@@ -98,7 +98,7 @@ do
     assert(not UI.find(els, "palette:scroll_up") and not UI.find(els, "palette:scroll_down"), "no arrows")
     for _, op in ipairs(all) do assert(UI.find(els, "palette:" .. op), op .. " offered") end
     local erase = element(scene, "palette:erase").rect
-    assert(erase.y + erase.h == 510, "ends at 510, got " .. (erase.y + erase.h))
+    assert(erase.y + erase.h == 454, "ends at 454, got " .. (erase.y + erase.h))
     local flip, add = element(scene, "palette:flip_v").rect, element(scene, "palette:matrix_add").rect
     assert(add.y == element(scene, "palette:flip_h").rect.y + 56, "no separator before M+")
     assert(flip.y == element(scene, "palette:flip_h").rect.y and add.x == 8, "M+ starts the third row")
@@ -111,7 +111,7 @@ do
     for _, e in ipairs(classic:ui_elements()) do
         if e.id:sub(1, 8) == "palette:" then ids = ids + 1 end
     end
-    assert(ids == 10 + 3, "no ops list: the ten classic ops, got " .. ids)
+    assert(ids == 8 + 3, "no ops list: the eight one-cell ops, got " .. ids)
     assert(not UI.find(classic:ui_elements(), "palette:matrix_add"), "no matrix op without a list")
 
     local fixed = new_scene({ ops = {}, fixed_ops = { { op = "matrix_mul", params = { facing = "bottom" } } } })

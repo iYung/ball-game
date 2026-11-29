@@ -100,14 +100,14 @@ do
     print("PASS: small palette and command zone")
 end
 
--- Puzzle 1 (all ten ops) fits: no arrows, last button ends at y=454.
+-- Puzzle 1 (all eight ops) fits: no arrows, last button ends at y=398.
 do
     local scene = new_scene(S.puzzle("identity"))
     local els = scene:ui_elements()
     assert(not UI.find(els, "palette:scroll_up") and not UI.find(els, "palette:scroll_down"), "no scroll arrows")
-    assert(#item_ids(scene) == 10 + 3, "all 10 ops plus P, Mv, [X] shown, got " .. #item_ids(scene))
+    assert(#item_ids(scene) == 8 + 3, "all 8 ops plus P, Mv, [X] shown, got " .. #item_ids(scene))
     local last = UI.find(els, "palette:erase").rect
-    assert(last.y + last.h == 454, "last button ends at y=454, got " .. (last.y + last.h))
+    assert(last.y + last.h == 398, "last button ends at y=398, got " .. (last.y + last.h))
     print("PASS: full palette fits")
 end
 
@@ -161,7 +161,7 @@ do
 
     local n = 0
     for _ in pairs(seen) do n = n + 1 end
-    assert(n == 10 + 5 + 3, "all 10 ops, 5 fixed ops plus P, Mv, [X] reachable, got " .. n)
+    assert(n == 8 + 5 + 3, "all 8 ops, 5 fixed ops plus P, Mv, [X] reachable, got " .. n)
     local last = scene:ui_elements()
     assert(UI.find(last, "palette:scroll_down").enabled == false, "right disabled at the end")
     assert(UI.find(last, "palette:scroll_up").enabled == true, "left enabled at the end")

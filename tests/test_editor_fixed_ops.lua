@@ -111,22 +111,22 @@ do
     local editor, sm = new_editor()
     paste(editor, definition([[fixed_ops = {
         "flip_h",
-        "scalar_add",
+        "rotate_90",
         { op = "transpose" },
         { op = "flip_v", params = { scalar = 3 } },
         { op = "scalar_mul" },
-        { op = "scalar_sub", params = {} },
+        { op = "scalar_add", params = {} },
         { op = "edge_add", params = { edge = "left", scalar = 4, junk = 1 } },
         { op = "edge_scale", params = { edge = "bottom" } },
     }]]))
     assert(editor._paste_error == nil, tostring(editor._paste_error))
     local expected = {
         "flip_h",
-        "scalar_add",
+        "rotate_90",
         { op = "transpose" },
         { op = "flip_v" },
         { op = "scalar_mul" },
-        { op = "scalar_sub", params = { scalar = 1 } },
+        { op = "scalar_add", params = { scalar = 1 } },
         { op = "edge_add", params = { edge = "left", scalar = 4 } },
         { op = "edge_scale", params = { edge = "bottom", scalar = 2 } },
     }

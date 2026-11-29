@@ -95,8 +95,8 @@ local function deep_copy(src)
     return t
 end
 
--- The allowed ops in palette order. nil when the selection means "the ten classic
--- ops": nothing toggled, or exactly those ten.
+-- The allowed ops in palette order. nil when the selection means "all the one-cell
+-- ops": nothing toggled, or exactly those eight.
 local function ops_subset(allowed)
     local enabled, matrix = {}, false
     for _, op in ipairs(ALL_OPS) do

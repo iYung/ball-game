@@ -73,14 +73,14 @@ end
 
 check("scale_shift",     "Scale and Shift",
     { player("scalar_mul", { scalar = 3 }), player("scalar_add", { scalar = 4 }) })
-check("set_row",         "Staircase",    { edge("edge_scale", "bottom", 4), edge("edge_sub", "right", 8) })
+check("set_row",         "Staircase",    { edge("edge_scale", "bottom", 4), edge("edge_add", "right", -8) })
 check("corner_case",     "Corner Case",
     { edge("edge_add", "top", 3), edge("edge_scale", "left", 2), edge("edge_add", "bottom", 1) })
 check("top_only",        "Top Only",
     { fixed("edge_add"), fixed("edge_scale"), player("flip_v"), fixed("edge_scale") })
 check("fold_through",    "Fold Through",
-    { player("scalar_sub", { scalar = 3 }), edge("edge_scale", "left", -2),
-      player("scalar_sub", { scalar = 1 }), player("transpose") })
+    { player("scalar_add", { scalar = -3 }), edge("edge_scale", "left", -2),
+      player("scalar_add", { scalar = -1 }), player("transpose") })
 check("flip_scale",      "Flip Scale Arch", { locked(5, 3), player("transpose") })
 check("locked_scale",    "Locked Scale, Full Maze", { locked(5, 3), player("transpose"), neg() })
 check("double_negative", "Double Negative",

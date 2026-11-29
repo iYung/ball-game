@@ -281,12 +281,12 @@ do
     local all = {}
     for _, op in ipairs(Ops.ORDER) do all[#all + 1] = op end
     all[#all + 1], all[#all + 2] = "matrix_add", "matrix_mul"
-    expect(all, "all twelve are written out")
+    expect(all, "all ten are written out")
     toggle("matrix_add")
     toggle("matrix_mul")
-    expect(nil, "exactly the ten classic ops")
+    expect(nil, "exactly the eight one-cell ops")
     toggle("flip_v")
-    assert(#copy(editor).ops == 9, "a classic subset is written out")
+    assert(#copy(editor).ops == 7, "a classic subset is written out")
 
     paste(editor, definition('source={x=2,y=2}, ops={}'))
     expect({}, "an empty list is preserved")

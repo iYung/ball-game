@@ -27,7 +27,7 @@ local all_def = {
     name = "Everything", grid_w = 10, grid_h = 10,
     source = { x = 1, y = 1 }, input = { rows = 1, cols = 1, values = { { 1 } } },
     sink = { x = 10, y = 10 }, target = { rows = 1, cols = 1, values = { { 1 } } },
-    ops = { "scalar_mul", "edge_scale", "scalar_add", "edge_add", "scalar_sub", "edge_sub",
+    ops = { "scalar_mul", "edge_scale", "scalar_add", "edge_add",
             "transpose", "rotate_90", "flip_h", "flip_v", "matrix_add", "matrix_mul" },
 }
 
@@ -197,7 +197,7 @@ spec("locked and fixed tiles", def, {
     empty(2, 7),
 })
 
-spec("all twelve ops fit without scrolling", all_def, {
+spec("all ten ops fit without scrolling", all_def, {
     { assert_button = { id = "palette:scroll_down", visible = false } },
     { assert_button = { id = "palette:scroll_up", visible = false } },
     pick("flip_v"),

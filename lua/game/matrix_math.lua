@@ -87,7 +87,6 @@ end
 
 local function times(k) return function(v) return v * k end end
 local function plus(k)  return function(v) return v + k end end
-local function minus(k) return function(v) return v - k end end
 
 function Matrix:scalar_mul(k)
     return map_all(self, times(k))
@@ -97,20 +96,12 @@ function Matrix:scalar_add(k)
     return map_all(self, plus(k))
 end
 
-function Matrix:scalar_sub(k)
-    return map_all(self, minus(k))
-end
-
 function Matrix:edge_scale(edge, k)
     return map_edge(self, edge, times(k))
 end
 
 function Matrix:edge_add(edge, k)
     return map_edge(self, edge, plus(k))
-end
-
-function Matrix:edge_sub(edge, k)
-    return map_edge(self, edge, minus(k))
 end
 
 -- Element-wise sum; both matrices must have the same shape.

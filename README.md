@@ -22,7 +22,7 @@ The shipped puzzles are grouped into four worlds (**Basics**, **Combos**, **Adva
 
 | Key / Button | Action |
 |-------------|--------|
-| `R` or **Run** button | Run — one timeline tick at a time, animated (not available while running or after a win). The matrix slides into an op tile with its old values; the result shows once it has arrived, exactly as in the solution recap |
+| `R` or **Run** button | Run — one timeline tick at a time, animated (not available while running or after a win). Pushers and matrices slide together from cell to cell, as in the solution recap. A matrix slides into an op tile with its old values; the result shows once it has arrived |
 | `Backspace` or **Reset** button | Reset — return each matrix to its source (no-op when there is nothing to reset). A tile being moved with **[Mv]** goes back where it was |
 | `T` | Turn a two-cell matrix op: the tile being dragged, else the editable one under the cursor, else the selected **M+** / **Mx** tool |
 | `Esc` or **Menu** button | Open settings overlay (SFX / music volume, Resume, Exit to Menu) |

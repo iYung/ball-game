@@ -117,8 +117,8 @@ local function deep_copy(src)
     return t
 end
 
--- The allowed ops in palette order. nil when the selection means "the ten classic
--- ops": nothing toggled, or exactly those ten.
+-- The allowed ops in palette order. nil when the selection means "all the one-cell
+-- ops": nothing toggled, or exactly those eight.
 local function ops_subset(allowed)
     local enabled, matrix = {}, false
     for _, op in ipairs(ALL_OPS) do
@@ -490,11 +490,12 @@ function EditorScene:ui_elements()
         }
     end
 
+    local test_ok = self:_test_blocker() == nil
     for i, cmd in ipairs(CMD_BUTTONS) do
         els[#els+1] = {
             id=cmd.id, label=cmd.label, kind="button",
             rect={x=CMD_X+(i-1)*CMD_BTN_STEP, y=BAR_BTN_Y, w=CMD_BTN_W, h=CMD_BTN_H},
-            enabled=true,
+            enabled=cmd.id ~= "editor:test" or test_ok,
         }
     end
 
@@ -729,6 +730,12 @@ end
 
 -- ── Clipboard ──────────────────────────────────────────────────────────────
 
+-- Shows a red message above the command buttons for a short while.
+function EditorScene:_show_error(msg)
+    self._paste_error   = msg
+    self._paste_error_t = 2.0
+end
+
 -- Loads the clipboard definition; on bad input shows why and changes nothing.
 function EditorScene:_paste()
     local def = DefParser.parse(love.system.getClipboardText())
@@ -741,8 +748,7 @@ function EditorScene:_paste()
         self:_load_def(def)
         self:_rebuild_hud()
     else
-        self._paste_error   = msg
-        self._paste_error_t = 2.0
+        self:_show_error(msg)
     end
 end
 
@@ -845,12 +851,21 @@ function EditorScene:mouse_pressed(mx, my, btn)
             elseif e.id == "editor:copy" then
                 love.system.setClipboardText(self:_serialize())
                 self._copy_flash = 2.0
+                -- Both messages are drawn in the same place.
+                self._paste_error   = nil
+                self._paste_error_t = 0
             elseif e.id == "editor:paste" then
                 self:_paste()
             elseif e.id == "editor:test" then
-                local def = self:_build_def()
-                local ms  = require("lua/game/scenes/matrix_scene")
-                self._scene_manager:switch(ms.new_from_def(def, self._scene_manager, self, self._settings_state))
+                local blocker = self:_test_blocker()
+                if blocker then
+                    self._copy_flash = 0
+                    self:_show_error(blocker)
+                else
+                    local def = self:_build_def()
+                    local ms  = require("lua/game/scenes/matrix_scene")
+                    self._scene_manager:switch(ms.new_from_def(def, self._scene_manager, self, self._settings_state))
+                end
             elseif e.id == "editor:input_rows_dec" then
                 self:_resize_input(-1, 0)
             elseif e.id == "editor:input_rows_inc" then
@@ -970,6 +985,16 @@ function EditorScene:_default_source()
     end
     -- A 10x10 board always has room beside one source of at most 4x4.
     return beside
+end
+
+-- nil when Test is allowed, else what the board still needs: a sink and at
+-- least one source, actually placed (the defaults below do not count).
+function EditorScene:_test_blocker()
+    local has_source = self._source or self._source2
+    if has_source and self._sink then return nil end
+    if has_source then return "Place a sink first" end
+    if self._sink then return "Place a source first" end
+    return "Place a source and a sink first"
 end
 
 function EditorScene:_build_def()
@@ -1457,13 +1482,21 @@ function EditorScene:draw()
     for _, e in ipairs(self:ui_elements()) do
         if e.rect.y >= PALETTE_Y then
             local r = e.rect
-            love.graphics.setColor(0.12, 0.12, 0.20, 1)
+            local fill   = {0.12, 0.12, 0.20, 1}
+            local border = e.selected and {0.8,0.9,1.0,1} or {0.3,0.3,0.45,1}
+            local text   = {0.85, 0.85, 0.9, 1}
+            if not e.enabled then
+                fill   = {0.09, 0.09, 0.13, 1}
+                border = {0.18, 0.18, 0.26, 1}
+                text   = {0.40, 0.40, 0.48, 1}
+            end
+            love.graphics.setColor(fill)
             love.graphics.rectangle("fill", r.x, r.y, r.w, r.h, 4, 4)
-            love.graphics.setColor(e.selected and {0.8,0.9,1.0,1} or {0.3,0.3,0.45,1})
+            love.graphics.setColor(border)
             love.graphics.setLineWidth(e.selected and 2 or 1)
             love.graphics.rectangle("line", r.x, r.y, r.w, r.h, 4, 4)
             love.graphics.setLineWidth(1)
-            love.graphics.setColor(0.85, 0.85, 0.9, 1)
+            love.graphics.setColor(text)
             love.graphics.setFont(self._font_ui)
             local op = e.id:match("^editor:pal:(.+)$")
             if op and Ops.is_two_cell(op) then

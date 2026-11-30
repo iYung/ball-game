@@ -74,9 +74,11 @@ local STATUS_LABELS = {
 -- Bottom bar (x 0..CMD_BTN_X-10): pusher selector + instruction chips, then 4 lanes x 60 ticks.
 local CMD_GLYPH   = { up="^", down="v", left="<", right=">", stop=".", clear="CLR" }
 local CHIP_ORDER  = { "up", "down", "left", "right", "stop", "clear" }
+-- Zero-based {col, row} in a 3x2 arrow-key grid sharing the command buttons' metrics.
+local CHIP_CELLS  = { stop = {0,0}, up   = {1,0}, clear = {2,0},
+                      left = {0,1}, down = {1,1}, right = {2,1} }
 local BAR = {
-    PANEL_X = 8,  PSEL_Y = BAR_Y + 10, PSEL_W = 28, PSEL_H = 28, PSEL_STEP = 30,
-    CHIP_Y  = BAR_Y + 60, CHIP_W = 38, CHIP_H = 38, CHIP_STEP = 42,
+    PANEL_X = 10, PSEL_Y = BAR_Y + 34, PSEL_W = 28, PSEL_H = 28, PSEL_STEP = 30,
     TL_X    = 260, TL_RIGHT = CMD_BTN_X - 10,
     ARROW_W = 16,
     HEAD_Y  = BAR_Y + 6,  HEAD_H = 16,
@@ -93,7 +95,7 @@ local DIR_ARROWS = { right="->", left="<-", up="^", down="v" }
 local PALETTE_BUTTONS = { { kind="pusher", label="P" }, { sep=true } }
 for i, op in ipairs(Ops.ORDER) do
     table.insert(PALETTE_BUTTONS, { kind="op", op=op, label=Ops.label(op) })
-    if i == 6 then table.insert(PALETTE_BUTTONS, { sep=true }) end
+    if i == 4 then table.insert(PALETTE_BUTTONS, { sep=true }) end
 end
 -- The two-cell ops stay in the shape group (a separator of their own would overflow).
 for _, op in ipairs(Ops.MATRIX_ORDER) do
@@ -501,6 +503,7 @@ function MatrixScene:do_reset()
     self.occupied_ops   = {}
     self._last_fp       = {}
     self:_clear_pair_state()
+    self._anim_pushers_from = nil
     self.anim_t         = 1
     self.anim_ready     = false
     self:_clear_drag()   -- a held tile goes back to the board
@@ -554,6 +557,7 @@ function MatrixScene:start_run()
     self.occupied_ops    = {}
     self._last_fp        = {}
     self:_clear_pair_state()
+    self._anim_pushers_from = nil
     if self.input2_matrix then
         self.second_matrix = self.input2_matrix:copy()
         self.sim.second    = { x=p.source2.x, y=p.source2.y }
@@ -759,6 +763,7 @@ function MatrixScene:do_step()
     end
     local moved, blocked, collided = Sim.advance(st, Timeline.column(self.timeline, sim.tick + 1))
     if blocked then
+        self._anim_pushers_from = nil   -- a rejected tick is drawn settled
         self:_end_run(collided and "collided" or "blocked")
         return
     end
@@ -777,6 +782,7 @@ function MatrixScene:do_step()
     self._anim_display_matrix = mat
     self._anim_tag            = tag
     self._anim_second         = second
+    self._anim_pushers_from   = pushers_from
     local ok, merged          = self:_resolve_ops()
     self._anim_merged         = merged
 
@@ -999,10 +1005,17 @@ function MatrixScene:draw_pusher(id, sx, sy, ghost, dir)
     end
 end
 
+-- While a tick is sliding, each pusher travels from its pre-tick position with the matrix.
 function MatrixScene:draw_live_pushers()
     if not self.sim then return end
-    for _, p in ipairs(self.sim.pushers) do
+    local t    = self.anim_t
+    local et   = t * t * (3 - 2 * t)  -- smooth-step
+    local from = t < 1 and self._anim_pushers_from
+    for i, p in ipairs(self.sim.pushers) do
         local sx, sy = cell_top_left(p.x, p.y)
+        if from then
+            sx, sy = lerp(from[i].px, sx, et), lerp(from[i].py, sy, et)
+        end
         self:draw_pusher(p.id, sx, sy, false, p.dir)
     end
 end
@@ -1417,9 +1430,11 @@ function MatrixScene:_bar_elements(out)
             BAR.PANEL_X + (i - 1) * BAR.PSEL_STEP, BAR.PSEL_Y, BAR.PSEL_W, BAR.PSEL_H,
             idle, self.sel_pusher == p.id)
     end
-    for i, cmd in ipairs(CHIP_ORDER) do
+    for _, cmd in ipairs(CHIP_ORDER) do
+        local col, row = CHIP_CELLS[cmd][1], CHIP_CELLS[cmd][2]
         out[#out + 1] = rect_el("chip:" .. cmd, CMD_GLYPH[cmd], "button",
-            BAR.PANEL_X + (i - 1) * BAR.CHIP_STEP, BAR.CHIP_Y, BAR.CHIP_W, BAR.CHIP_H,
+            BAR.PANEL_X + col * (CMD_BTN_W + CMD_BTN_GAP),
+            CMD_BTN_Y + row * (CMD_BTN_H + CMD_BTN_GAP), CMD_BTN_W, CMD_BTN_H,
             idle, self.armed_chip == cmd)
     end
     local scroll = self.timeline_scroll or 0
@@ -1502,7 +1517,7 @@ function MatrixScene:_draw_bar()
     for col = 1, BAR.VIS do
         love.graphics.printf(tostring(scroll + col), BAR.SLOT_X + (col - 1) * BAR.SLOT_STEP, BAR.HEAD_Y, BAR.SLOT_W, "center")
     end
-    love.graphics.print("INSTRUCTIONS", BAR.PANEL_X, BAR_Y + 44)
+    love.graphics.print("INSTRUCTIONS", BAR.PANEL_X, BAR_Y + 66)
     love.graphics.setColor(1, 1, 1, 1)
 end
 

@@ -1,5 +1,6 @@
 -- Editor op tiles: editing k and direction by thirds, erasing, Copy / Paste,
--- rejection of unsupported definitions, and testing a pasted edge tile.
+-- rejection of unsupported definitions, testing a pasted edge tile, and negative
+-- add tiles.
 
 local function add(steps, ...)
     for _, s in ipairs({ ... }) do steps[#steps + 1] = s end
@@ -24,8 +25,7 @@ local specs = {}
 local whole = {
     -- op, default, min, max, text at max, text at min
     { "scalar_mul", 2, -9, 9, "x9", "x-9" },
-    { "scalar_add", 1,  0, 9, "+9", "+0"  },
-    { "scalar_sub", 1,  0, 9, "-9", "-0"  },
+    { "scalar_add", 1, -9, 9, "+9", "-9"  },
 }
 for _, w in ipairs(whole) do
     local op, default, min, max, max_text, min_text = unpack(w)
@@ -55,7 +55,6 @@ local edges = {
     -- op, default k, text after one right click
     { "edge_scale", 2, "x3" },
     { "edge_add",   1, "+2" },
-    { "edge_sub",   1, "-2" },
 }
 for _, e in ipairs(edges) do
     local op, default, text = unpack(e)
@@ -101,15 +100,15 @@ specs[#specs + 1] = {
     steps = {
         { click_button  = "Editor" },
         { set_clipboard = [[return {
-    locked = { { kind="op", op="edge_sub", x=4, y=6, params={scalar=4, edge="bottom"} } },
+    locked = { { kind="op", op="edge_add", x=4, y=6, params={scalar=-2, edge="bottom"} } },
     input  = { rows=2, cols=2, values={ {1,2},{3,4} } },
     target = { rows=2, cols=2, values={ {1,2},{3,4} } },
 }]] },
         { click_button  = { id = "editor:paste" } },
-        { assert_tile   = { x = 4, y = 6, kind = "op", op = "edge_sub", scalar = 4, edge = "bottom" } },
+        { assert_tile   = { x = 4, y = 6, kind = "op", op = "edge_add", scalar = -2, edge = "bottom" } },
         { click_cell    = { 4, 6, part = "left" } },
         { click_cell    = { 4, 6, part = "centre" } },
-        { assert_tile   = { x = 4, y = 6, kind = "op", op = "edge_sub", scalar = 3, edge = "left" } },
+        { assert_tile   = { x = 4, y = 6, kind = "op", op = "edge_add", scalar = -3, edge = "left" } },
         { assert_text   = "-3" },
     },
 }
@@ -188,6 +187,20 @@ local rejected = {
     { "fractional scalar", "", [[{ kind="op", op="edge_scale", x=3, y=3, params={scalar=1.5} },]],
       "Invalid scalar for edge_scale: 1.5" },
 }
+for _, op in ipairs({ "scalar_sub", "edge_sub" }) do
+    local message = "Unsupported op: " .. op
+    local entry = string.format([[{ kind="op", op="%s", x=3, y=3 },]], op)
+    rejected[#rejected + 1] = { op .. " in locked", "", entry, message }
+    rejected[#rejected + 1] = { op .. " in ops list", string.format([[ops = { "%s" },]], op), "", message }
+    rejected[#rejected + 1] = { op .. " in fixed_ops", string.format([[fixed_ops = { "%s" },]], op), "", message }
+end
+for _, op in ipairs({ "scalar_add", "edge_add" }) do
+    for _, k in ipairs({ -10, 10 }) do
+        local entry = string.format([[{ kind="op", op="%s", x=3, y=3, params={scalar=%d} },]], op, k)
+        rejected[#rejected + 1] = { op .. " k of " .. k, "", entry,
+            string.format("Invalid scalar for %s: %d", op, k) }
+    end
+end
 for _, r in ipairs(rejected) do
     local name, ops_line, entry, message = unpack(r)
     local clip = string.format([[return {
@@ -247,5 +260,92 @@ do
     expect(steps, 5, 2, "edge_add", 1, "right")
     specs[#specs + 1] = { name = "a copied edge tile works after Test", given = { solved = {} }, steps = steps }
 end
+
+-- Negative add tiles --------------------------------------------------------
+
+do
+    local steps = { { click_button = "Editor" } }
+    pick(steps, "edge_add")
+    add(steps, { click_cell = { 6, 3 } }, { assert_text = "+1" })
+    for _, s in ipairs({ { 0, "+0" }, { -1, "-1" }, { -2, "-2" } }) do
+        local k, text = unpack(s)
+        add(steps, { click_cell = { 6, 3, part = "left" } })
+        expect(steps, 6, 3, "edge_add", k, "top")
+        add(steps, { assert_text = text }, { assert_no_text = "+-" })
+    end
+    for _, edge in ipairs({ "right", "bottom", "left", "top" }) do
+        add(steps, { click_cell = { 6, 3, part = "centre" } })
+        expect(steps, 6, 3, "edge_add", -2, edge)
+        add(steps, { assert_text = "-2" }, { assert_no_text = "+-" })
+    end
+    specs[#specs + 1] = { name = "an edge add tile goes negative and keeps k when turned",
+        given = { solved = {} }, steps = steps }
+end
+
+for _, op in ipairs({ "scalar_add", "edge_add" }) do
+    specs[#specs + 1] = {
+        name  = "a pasted " .. op .. " tile with k of -0 reads +0",
+        given = { solved = {} },
+        steps = {
+            { click_button  = "Editor" },
+            { assert_no_text = "+0" },
+            { set_clipboard = string.format([[return {
+    locked = { { kind="op", op="%s", x=4, y=6, params={scalar=-0} } },
+    input  = { rows=2, cols=2, values={ {1,2},{3,4} } },
+    target = { rows=2, cols=2, values={ {1,2},{3,4} } },
+}]], op) },
+            { click_button  = { id = "editor:paste" } },
+            { assert_tile   = { x = 4, y = 6, kind = "op", op = op, scalar = 0 } },
+            { assert_text   = "+0" },
+            { assert_no_text = "+-" },
+            { assert_no_text = "-0" },
+        },
+    }
+end
+
+do
+    local steps = { { click_button = "Editor" } }
+    pick(steps, "source")
+    add(steps, { click_cell = { 2, 2 } })
+    pick(steps, "scalar_add")
+    add(steps, { click_cell = { 4, 6 } })
+    repeat_click(steps, 4, 6, "left", 3)
+    pick(steps, "edge_add")
+    add(steps, { click_cell = { 7, 6 } }, { click_cell = { 7, 6, part = "centre" } })
+    repeat_click(steps, 7, 6, "left", 5)
+    local function keeps_k()
+        expect(steps, 4, 6, "scalar_add", -2)
+        expect(steps, 7, 6, "edge_add", -4, "right")
+        add(steps, { assert_text = "-2" }, { assert_text = "-4" }, { assert_no_text = "+-" })
+    end
+    keeps_k()
+    add(steps, { click_button = { id = "editor:copy" } })
+    pick(steps, "erase")
+    add(steps, { click_cell = { 4, 6 } }, { click_cell = { 7, 6 } },
+        { assert_tile = { x = 4, y = 6 } }, { assert_tile = { x = 7, y = 6 } },
+        { click_button = { id = "editor:paste" } })
+    keeps_k()
+    add(steps, { click_button = { id = "editor:test" } },
+        { assert_button = { id = "cmd:run", visible = true } })
+    keeps_k()
+    add(steps, { click_button = { id = "cmd:menu" } }, { assert_text = "PUZZLE EDITOR" })
+    keeps_k()
+    specs[#specs + 1] = { name = "negative add k survives Copy, Paste and Test",
+        given = { solved = {} }, steps = steps }
+end
+
+specs[#specs + 1] = {
+    name  = "the editor has no subtract buttons",
+    given = { solved = {} },
+    steps = {
+        { click_button  = "Editor" },
+        { assert_button = { id = "editor:pal:scalar_add", visible = true } },
+        { assert_button = { id = "editor:allow:edge_add", visible = true } },
+        { assert_button = { id = "editor:pal:scalar_sub", visible = false } },
+        { assert_button = { id = "editor:pal:edge_sub", visible = false } },
+        { assert_button = { id = "editor:allow:scalar_sub", visible = false } },
+        { assert_button = { id = "editor:allow:edge_sub", visible = false } },
+    },
+}
 
 return specs

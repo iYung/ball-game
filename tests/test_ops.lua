@@ -18,17 +18,15 @@ end
 local CASES = {
     { "scalar_mul", "xk",  2,   -9,  9,   false },
     { "edge_scale", "xk^", 2,   -9,  9,   true  },
-    { "scalar_add", "+k",  1,   0,   9,   false },
-    { "edge_add",   "+k^", 1,   0,   9,   true  },
-    { "scalar_sub", "-k",  1,   0,   9,   false },
-    { "edge_sub",   "-k^", 1,   0,   9,   true  },
+    { "scalar_add", "+k",  1,   -9,  9,   false },
+    { "edge_add",   "+k^", 1,   -9,  9,   true  },
     { "transpose",  "T",   nil, nil, nil, false },
     { "rotate_90",  "R90", nil, nil, nil, false },
     { "flip_h",     "FLh", nil, nil, nil, false },
     { "flip_v",     "FLv", nil, nil, nil, false },
 }
 
-eq(#Ops.ORDER, 10, "op count")
+eq(#Ops.ORDER, 8, "op count")
 same(Ops.EDGES, { "top", "right", "bottom", "left" }, "EDGES")
 same(Ops.ARROWS, { top = "^", right = ">", bottom = "v", left = "<" }, "ARROWS")
 
@@ -119,7 +117,9 @@ rejects("negate", nil, "Unsupported op: negate")
 rejects(nil, nil, "Unsupported op: nil")
 rejects("scalar_mul", 3, "Invalid params for scalar_mul")
 rejects("edge_add", { edge = "middle" }, "Invalid edge: middle")
-rejects("edge_sub", { scalar = -1 }, "Invalid scalar for edge_sub: -1")
+rejects("edge_add", { scalar = -10 }, "Invalid scalar for edge_add: -10")
+rejects("scalar_sub", nil, "Unsupported op: scalar_sub")
+rejects("edge_sub", nil, "Unsupported op: edge_sub")
 eq(Ops.validate("edge_scale", { edge = "bottom", scalar = -1 }), true, "valid edge tile")
 
 -- part: thirds
@@ -134,8 +134,15 @@ eq(Ops.part(59, 60), "right", "part 59")
 eq(Ops.tile_text("scalar_mul"), "x2", "default scale text")
 eq(Ops.tile_text("scalar_mul", { scalar = -1 }), "x-1", "negative scale text")
 eq(Ops.tile_text("edge_add", {}), "+1", "default add text")
-eq(Ops.tile_text("edge_sub", { scalar = 3 }), "-3", "sub text")
-eq(Ops.tile_text("scalar_sub", { scalar = 0 }), "-0", "sub zero text")
+for _, op in ipairs({ "scalar_add", "edge_add" }) do
+    eq(Ops.tile_text(op, { scalar = 3 }), "+3", op .. " positive text")
+    eq(Ops.tile_text(op, { scalar = 0 }), "+0", op .. " zero text")
+    eq(Ops.tile_text(op, { scalar = -1 * 0 }), "+0", op .. " negative zero text")
+    eq(Ops.tile_text(op, { scalar = -3 }), "-3", op .. " negative text")
+end
+eq(Ops.fixed_label("scalar_add", { scalar = -3 }), "-3!", "fixed negative add")
+eq(Ops.fixed_label("edge_add", { scalar = -3 }), "-3^!", "fixed negative edge add")
+eq(Ops.fixed_label("scalar_add", { scalar = 0 }), "+0!", "fixed zero add")
 eq(Ops.fixed_label("scalar_mul", { scalar = -1 }), "x-1!", "fixed negate")
 eq(Ops.fixed_label("edge_scale", { scalar = 3, edge = "right" }), "x3>!", "fixed edge")
 eq(Ops.fixed_label("edge_scale"), "x2^!", "fixed edge defaults")
@@ -202,7 +209,8 @@ eq(draw({ kind = "op", op = "negate" }, ON), "?", "unknown op")
 eq(draw({ kind = "op", op = "negate" }, OFF), "?", "unknown op without marks")
 eq(draw({ kind = "op", op = "edge_scale" }, ON), "x2 - + ^", "nil params use defaults")
 eq(draw({ kind = "op", op = "edge_scale" }, OFF), "x2 ^", "nil params without marks")
-eq(draw({ kind = "op", op = "scalar_sub" }, OFF), "-1", "nil params whole op")
+eq(draw({ kind = "op", op = "scalar_add" }, OFF), "+1", "nil params whole op")
+eq(draw({ kind = "op", op = "scalar_add", params = { scalar = -3 } }, OFF), "-3", "negative add")
 eq(draw({ kind = "op", op = "edge_add", params = { edge = "middle" } }, OFF), "+1 ?", "bad edge")
 eq(#rects, 2, "bad edge draws no bar")
 

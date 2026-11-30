@@ -100,14 +100,14 @@ do
     print("PASS: small palette and command zone")
 end
 
--- Puzzle 1 (all ten ops) fits: no arrows, last button ends at y=454.
+-- Puzzle 1 (all eight ops) fits: no arrows, last button ends at y=398.
 do
     local scene = new_scene(S.puzzle("identity"))
     local els = scene:ui_elements()
     assert(not UI.find(els, "palette:scroll_up") and not UI.find(els, "palette:scroll_down"), "no scroll arrows")
-    assert(#item_ids(scene) == 10 + 3, "all 10 ops plus P, Mv, [X] shown, got " .. #item_ids(scene))
+    assert(#item_ids(scene) == 8 + 3, "all 8 ops plus P, Mv, [X] shown, got " .. #item_ids(scene))
     local last = UI.find(els, "palette:erase").rect
-    assert(last.y + last.h == 454, "last button ends at y=454, got " .. (last.y + last.h))
+    assert(last.y + last.h == 398, "last button ends at y=398, got " .. (last.y + last.h))
     print("PASS: full palette fits")
 end
 
@@ -161,7 +161,7 @@ do
 
     local n = 0
     for _ in pairs(seen) do n = n + 1 end
-    assert(n == 10 + 5 + 3, "all 10 ops, 5 fixed ops plus P, Mv, [X] reachable, got " .. n)
+    assert(n == 8 + 5 + 3, "all 8 ops, 5 fixed ops plus P, Mv, [X] reachable, got " .. n)
     local last = scene:ui_elements()
     assert(UI.find(last, "palette:scroll_down").enabled == false, "right disabled at the end")
     assert(UI.find(last, "palette:scroll_up").enabled == true, "left enabled at the end")
@@ -175,29 +175,30 @@ do
     print("PASS: overflow scrolling")
 end
 
--- Puzzle 19: only fixed ops plus tools.
+-- Add Only: only fixed ops plus tools.
 do
-    local scene = new_scene(S.puzzle("fixed_player"))
+    local scene = new_scene(S.puzzle("add_only"))
     local seen = {}
     for _, id in ipairs(item_ids(scene)) do
         seen[id] = true
         if id ~= "palette:pusher" and id ~= "palette:drag" and id ~= "palette:erase" then
-            assert(id:sub(1, 14) == "palette:fixed:", "puzzle 19 offers no editable op, got " .. id)
+            assert(id:sub(1, 14) == "palette:fixed:", "Add Only offers no editable op, got " .. id)
         end
     end
-    assert(seen["palette:fixed:flip_v"] and seen["palette:fixed:scalar_mul"], "puzzle 19 fixed ops")
-    print("PASS: puzzle 19 fixed-only palette")
+    assert(seen["palette:fixed:rotate_90"] and seen["palette:fixed:edge_add"] and seen["palette:fixed:scalar_mul"],
+        "Add Only fixed ops")
+    print("PASS: Add Only fixed-only palette")
 end
 
 -- The puzzle hint is drawn in the HUD, without "[Esc] Menu".
 do
     local Stubs = require("lua/headless/stubs")
-    local scene = new_scene(S.puzzle("negate"))
+    local scene = new_scene(S.puzzle("scale_shift"))
     Stubs.clear_text()
     scene:draw()
     local found = false
     for _, t in ipairs(Stubs.drawn_text()) do
-        if t == string.format("Puzzle %d/%d", S.puzzle("negate"), PuzzleLoader.count()) then found = true end
+        if t == string.format("Puzzle %d/%d", S.puzzle("scale_shift"), PuzzleLoader.count()) then found = true end
         assert(not t:find("%[Esc%] Menu"), "old hint text still drawn")
     end
     assert(found, "Puzzle N/M hint drawn")

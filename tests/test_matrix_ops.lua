@@ -58,7 +58,7 @@ end
 
 -- Ops ---------------------------------------------------------------------------
 do
-    eq(#Ops.ORDER, 10, "classic ops stay ten")
+    eq(#Ops.ORDER, 8, "one-cell ops are eight")
     same(Ops.MATRIX_ORDER, { "matrix_add", "matrix_mul" }, "MATRIX_ORDER")
     same(Ops.FACINGS, { "right", "bottom", "left", "top" }, "FACINGS")
     same(Ops.OFFSETS, { right = { dx = 1, dy = 0 }, bottom = { dx = 0, dy = 1 },

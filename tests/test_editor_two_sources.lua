@@ -260,6 +260,8 @@ end
 -- ── Allowlist ───────────────────────────────────────────────────────────────
 do
     local editor, sm = new_editor()
+    place(editor, "source", 1, 1)
+    place(editor, "sink", 10, 10)
     local function toggle(op)
         click(editor, (Ops.is_two_cell(op) and "editor:allow_matrix:" or "editor:allow:") .. op)
     end
@@ -281,12 +283,12 @@ do
     local all = {}
     for _, op in ipairs(Ops.ORDER) do all[#all + 1] = op end
     all[#all + 1], all[#all + 2] = "matrix_add", "matrix_mul"
-    expect(all, "all twelve are written out")
+    expect(all, "all ten are written out")
     toggle("matrix_add")
     toggle("matrix_mul")
-    expect(nil, "exactly the ten classic ops")
+    expect(nil, "exactly the eight one-cell ops")
     toggle("flip_v")
-    assert(#copy(editor).ops == 9, "a classic subset is written out")
+    assert(#copy(editor).ops == 7, "a classic subset is written out")
 
     paste(editor, definition('source={x=2,y=2}, ops={}'))
     expect({}, "an empty list is preserved")
@@ -302,6 +304,7 @@ do
     local editor, sm = new_editor()
     place(editor, "source", 1, 1)
     place(editor, "source2", 7, 1)
+    place(editor, "sink", 10, 10)
     click(editor, "editor:input_sel:2")
     click(editor, "editor:input_rows_inc")
     click(editor, "editor:input_cell:3,2")

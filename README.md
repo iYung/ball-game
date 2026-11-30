@@ -1,6 +1,6 @@
 # Matrix Circuit
 
-A SpaceChem-style puzzle game built in Love2D. Program a 2D circuit grid to transform an input matrix into a target matrix using elementary matrix operations. Choose from 29 puzzles, grouped into six worlds, on the level-select screen; completing a puzzle shows a solution recap screen then proceeds to the next puzzle.
+A SpaceChem-style puzzle game built in Love2D. Program a 2D circuit grid to transform an input matrix into a target matrix using elementary matrix operations. Choose from 19 puzzles, grouped into four worlds, on the level-select screen; completing a puzzle shows a solution recap screen then proceeds to the next puzzle.
 
 ## How to play
 
@@ -16,13 +16,13 @@ The play area is a **10×10 grid** with a **Source** (green) and **Sink** (blue)
 | `Esc` | Open settings |
 | Click a row | Play that puzzle |
 
-The shipped puzzles are grouped into six worlds (**Basics**, **Combos**, **Advanced**, **Transforms**, **Fixed Pieces** and **Two Sources**), shown as tabs in a top bar. Click a tab or press Left/Right to switch worlds. A world is open if it is the first one, if every puzzle in all earlier worlds is solved, or if any puzzle in it or in a later world is solved, so a level added to an early world does not lock you out of where you have been. One limit: a world you had opened but solved nothing in (and nothing after it) locks again until the new level is solved. Locked worlds are skipped when cycling. Click a puzzle row to play it. Hovering highlights a row only when the mouse actually moves, so a resting cursor never overrides Up/Down navigation. On the start screen, press `D` or click **(D) Unlock All** to mark every puzzle solved (useful for testing or jumping ahead).
+The shipped puzzles are grouped into four worlds (**Basics**, **Combos**, **Advanced** and **Two Sources**), shown as tabs in a top bar. Click a tab or press Left/Right to switch worlds. A world is open if it is the first one, if every puzzle in all earlier worlds is solved, or if any puzzle in it or in a later world is solved, so a level added to an early world does not lock you out of where you have been. One limit: a world you had opened but solved nothing in (and nothing after it) locks again until the new level is solved. Locked worlds are skipped when cycling. Click a puzzle row to play it. Hovering highlights a row only when the mouse actually moves, so a resting cursor never overrides Up/Down navigation. On the start screen, press `D` or click **(D) Unlock All** to mark every puzzle solved (useful for testing or jumping ahead).
 
 **In-game controls:**
 
 | Key / Button | Action |
 |-------------|--------|
-| `R` or **Run** button | Run — one timeline tick at a time, animated (not available while running or after a win). The matrix slides into an op tile with its old values; the result shows once it has arrived, exactly as in the solution recap |
+| `R` or **Run** button | Run — one timeline tick at a time, animated (not available while running or after a win). Pushers and matrices slide together from cell to cell, as in the solution recap. A matrix slides into an op tile with its old values; the result shows once it has arrived |
 | `Backspace` or **Reset** button | Reset — return each matrix to its source (no-op when there is nothing to reset). A tile being moved with **[Mv]** goes back where it was |
 | `T` | Turn a two-cell matrix op: the tile being dragged, else the editable one under the cursor, else the selected **M+** / **Mx** tool |
 | `Esc` or **Menu** button | Open settings overlay (SFX / music volume, Resume, Exit to Menu) |
@@ -41,16 +41,14 @@ The **left column** holds the op tiles (drag them onto the grid). The **bottom b
 - **P** (Pusher) — a 1×1 mobile unit labelled A–H (up to 8). The tile you place is its start cell. A timeline command (`^ v < >`) sets its direction and it keeps walking that way, one cell per tick, until another command changes it; `.` (stop) halts it. Walking into a matrix cell shoves the whole matrix one cell the same way (a pusher starting under the matrix rides along inside it). Any moving pusher whose step cannot be executed — hitting the grid edge, a gap, another pusher, or trying to shove the matrix when it has nowhere to go — immediately ends the run as **FAIL**. If a transform (e.g. transpose) produces a footprint that extends off the grid, overlaps a gap, or overlaps a pusher, the run also ends as **FAIL**. A stopped pusher never causes a fail. Pushers act in letter order each tick, so A moves before B.
 - **×** (Gap) — dark impassable cells placed by the puzzle. Neither pushers nor any part of the matrix can enter them. Some puzzles require reshaping the matrix (e.g. transposing a 2×3 into a 3×2) to fit through a narrow gap corridor.
 
-**Op tiles** have at most one number, *k*, and all are one cell except the two [matrix ops](#two-sources-and-matrix-ops). A one-cell op acts either on the **whole matrix** or on **one edge** of it. The palette label is on the left; a placed tile shows its operation and value (`x2`, `+1`, `-3`).
+**Op tiles** have at most one number, *k*, and all are one cell except the two [matrix ops](#two-sources-and-matrix-ops). A one-cell op acts either on the **whole matrix** or on **one edge** of it. The palette label is on the left; a placed tile shows its operation and value (`x2`, `+1`, `+0`, `-3`). There is no subtract tile: give an add tile a negative *k*.
 
 | Palette | Op | Acts on | *k* (default) |
 |---------|----|---------|---------------|
 | `xk` | Scale: multiply by *k* | whole matrix | −9 to 9 (2) |
 | `xk^` | Scale | one edge | −9 to 9 (2) |
-| `+k` | Add *k* | whole matrix | 0 to 9 (1) |
-| `+k^` | Add | one edge | 0 to 9 (1) |
-| `-k` | Subtract *k* | whole matrix | 0 to 9 (1) |
-| `-k^` | Subtract | one edge | 0 to 9 (1) |
+| `+k` | Add *k* | whole matrix | −9 to 9 (1) |
+| `+k^` | Add | one edge | −9 to 9 (1) |
 | `T` | Transpose | whole matrix | — |
 | `R90` | Rotate 90° clockwise (swaps the dimensions) | whole matrix | — |
 | `FLh` | Flip left-right (reverse the columns) | whole matrix | — |
@@ -62,7 +60,7 @@ An **edge** is the top row, right column, bottom row or left column of the matri
 
 A one-cell op fires once when a matrix first covers its cell, and re-arms after that matrix leaves it. With two matrices each one fires and re-arms tiles independently.
 
-Each puzzle only offers the op tiles it needs in the palette (the pusher, **[Mv]** move tool, and eraser are always there). A puzzle with no `ops` list offers the ten ops above; **M+** and **Mx** appear only when a puzzle lists them.
+Each puzzle only offers the op tiles it needs in the palette (the pusher, **[Mv]** move tool, and eraser are always there). A puzzle with no `ops` list offers the eight ops above; **M+** and **Mx** appear only when a puzzle lists them.
 
 ### Two sources and matrix ops
 
@@ -88,7 +86,7 @@ Some puzzles have two sources, **SRC 1** and **SRC 2**, each with its own input 
 
 **Winning:** when any matrix cell touches the Sink, only one matrix is left and it equals the target, you win. Click the **Continue** button (or press `Enter`) to open the **solution recap screen**, which shows the number of ticks your solution took, the number of pieces you placed, and a looping animated playback of your solution — matrices and pushers moving in sync (including any merge) — on the board. Click the **Next puzzle**, **Replay**, or **Menu** button (or press `Enter`, `R`, or `Esc`) to advance to the next puzzle, replay the animation, or return to the level-select screen. Clicks outside the three buttons do nothing. A run in which nothing moves after the last command ends as **STUCK**.
 
-**29 puzzles** ship with the game: a simple identity check (puzzle 1), then single ops and short routes in **Basics** and **Combos** (several of which chain two ops), two- and three-op chains with edge ops in **Advanced**, column edits, flips and a rotation in **Transforms**, fixed tools and locked tiles in **Fixed Pieces** (puzzle 19 offers only its fixed `!` ops, no editable ones; the last, **Rotato**, bounces the matrix across a locked tile and your own rotation), and matrix add and multiply with two sources in **Two Sources** (the later ones need an op on one or both matrices before they are combined). Puzzles can use non-square (n×m) matrices.
+**19 puzzles** ship with the game. **Basics** opens with two easy puzzles (an identity check and a single transpose), then **Scale and Shift**, which already needs two ops in the right order. **Combos** is corridor routing and chains of edge ops; fixed tools first appear there, in **Top Only**. **Advanced** adds locked tiles: **Add Only** offers nothing but fixed `!` tools, and the last, **Rotato**, bounces the matrix across a locked tile and your own rotation. **Two Sources** covers matrix add and multiply with two sources (several need an op on one or both matrices before they are combined). Puzzles can use non-square (n×m) matrices.
 
 Progress is saved by puzzle and world id (the file or folder name without its number prefix), so inserting or renumbering levels keeps solved marks. Saves from older versions, including the earlier 23-puzzle numbering, are converted when loaded and rewritten in the new format the next time progress changes. A game version from before this format shows such a save as empty and overwrites it the next time progress changes.
 
@@ -96,17 +94,17 @@ Progress is saved by puzzle and world id (the file or folder name without its nu
 
 A built-in puzzle editor is accessible from the title screen — press **E** or click **(E) Editor**.
 
-The editor has the same 10×10 grid as the game and a bottom palette with **SRC** (Source), **SRC2** (second source), **SNK** (Sink), **GAP**, the pusher **P**, all twelve op tiles, **Mv** and **Erase**; **Back**, **Test**, **Copy** and **Paste** sit at the right end of the palette. Every tile you place is exported as locked, but stays editable inside the editor: click the thirds of an op tile to change *k* or turn its edge, as in the game. Select **Erase** and click a tile to remove it (any cell of a source or matrix op works), or right-click it. **M+** and **Mx** are turned as in the game: click either cell of a placed tile, click the selected palette button again, or press `T` (not while typing the name). The puzzle has two sources only while **SRC2** is on the grid; if **SRC2** is placed without **SRC**, **Copy** and **Test** put Source 1 on a spot that does not overlap it. Placing a tool, including the Sink, never replaces an occupied cell. Up to 8 pushers can be placed; each gets the lowest free letter (A–H), which is saved with the puzzle. The right-hand HUD lets you:
+The editor has the same 10×10 grid as the game and a bottom palette with **SRC** (Source), **SRC2** (second source), **SNK** (Sink), **GAP**, the pusher **P**, all ten op tiles, **Mv** and **Erase**; **Back**, **Test**, **Copy** and **Paste** sit at the right end of the palette. Every tile you place is exported as locked, but stays editable inside the editor: click the thirds of an op tile to change *k* or turn its edge, as in the game. Select **Erase** and click a tile to remove it (any cell of a source or matrix op works), or right-click it. **M+** and **Mx** are turned as in the game: click either cell of a placed tile, click the selected palette button again, or press `T` (not while typing the name). The puzzle has two sources only while **SRC2** is on the grid; if **SRC2** is placed without **SRC**, **Copy** and **Test** put Source 1 on a spot that does not overlap it. Placing a tool, including the Sink, never replaces an occupied cell. Up to 8 pushers can be placed; each gets the lowest free letter (A–H), which is saved with the puzzle. The right-hand HUD lets you:
 
 - Set the **puzzle name** (click the name field to type)
 - Edit the **INPUT 1**, **INPUT 2** (switch with **#1** / **#2**) and **TARGET** matrices (rows/cols spinners and click-to-edit value cells). A source that no longer fits after a resize is removed
-- Choose which ops the player can freely use (**op allowlist** toggles; with nothing selected, or exactly the ten one-cell ops, those ten are offered; **M+** / **Mx** are offered only when toggled on. After pasting a puzzle with `ops = {}`, none are offered until a toggle is clicked)
+- Choose which ops the player can freely use (**op allowlist** toggles; with nothing selected, or exactly the eight one-cell ops, those eight are offered; **M+** / **Mx** are offered only when toggled on. After pasting a puzzle with `ops = {}`, none are offered until a toggle is clicked)
 
 **Moving pieces:** select **Mv** and drag any placed piece (**SRC**, **SRC2**, **SNK**, **GAP**, a pusher or an op) to move it with all its settings kept (*k*, edge, orientation, pusher letter, source number and size). The cell you grabbed stays under the cursor. The preview is green where the drop is valid and red where it is not; the piece's own cells count as free, so a source or matrix op can be shifted by one cell. Releasing anywhere invalid, including off the grid, leaves the piece where it was. In this mode a left click never edits *k* or an edge, or turns a matrix op. While holding a matrix op, `T` turns it (applied only by a valid drop). A right click or `Esc` cancels the drag; with nothing held they erase and leave the editor as usual. Using another button while holding cancels the drag first. The default source and sink positions used by **Copy** and **Test** are not pieces, so they can be dragged only once placed.
 
 The editor has no controls for fixed palette ops (`fixed_ops`) and does not display them, but it keeps a pasted list, and an empty `ops = {}`, through **Paste**, **Test** and **Copy**. The list stays until you paste another puzzle or leave the editor for the title screen.
 
-**Copy** serialises the current puzzle to a Lua string and copies it to the clipboard in the puzzle file format. **Paste** reads from the clipboard and loads a previously copied puzzle back into the editor. The text is read as data and never run: only plain table literals (strings, numbers, booleans, nested tables, comments) are accepted. A definition that names an unsupported op, has an invalid *k*, edge or facing, has only one of `source2` / `input2`, or has a malformed second source is rejected with a message, and unreadable text shows `Parse error`; the editor is left unchanged. **Test** opens the puzzle directly in the game for play-testing. After a win, **WIN!** stays on screen and **Continue** (or `Enter`) returns to the editor with the draft kept: the solution recap is not shown and no progress is recorded. The **Menu** button and **Exit to Menu** in the settings overlay (`Esc`) also return to the editor, where the menu music resumes. Your volume settings carry through the editor and Test. **Back** returns to the title screen.
+**Copy** serialises the current puzzle to a Lua string and copies it to the clipboard in the puzzle file format. **Paste** reads from the clipboard and loads a previously copied puzzle back into the editor. The text is read as data and never run: only plain table literals (strings, numbers, booleans, nested tables, comments) are accepted. A definition that names an unsupported op, has an invalid *k*, edge or facing, has only one of `source2` / `input2`, or has a malformed second source is rejected with a message, and unreadable text shows `Parse error`; the editor is left unchanged. **Test** opens the puzzle directly in the game for play-testing. It needs a sink and at least one source (**SRC** or **SRC2**) placed on the board; a pusher is not required. Until then the button is dimmed, and clicking it shows `Place a source first`, `Place a sink first` or `Place a source and a sink first`. A pasted source or sink that was skipped because another tile occupies its place counts as missing. **Copy** is never blocked: for an incomplete draft it still writes a default Source 1 and sink, so pasting that text places them. After a win, **WIN!** stays on screen and **Continue** (or `Enter`) returns to the editor with the draft kept: the solution recap is not shown and no progress is recorded. The **Menu** button and **Exit to Menu** in the settings overlay (`Esc`) also return to the editor, where the menu music resumes. Your volume settings carry through the editor and Test. **Back** returns to the title screen.
 
 ## Adding levels
 
@@ -119,14 +117,14 @@ data/puzzles/
     02_flip.lua
   02_combos/
     cutscene.lua        optional
-    06_row_swap.lua
+    01_rotate_gap.lua
 ```
 
 1. In the editor, set the puzzle name, build the level, check it with **Test**, then click **Copy**.
 2. Create `data/puzzles/<NN>_<world>/<NN>_<id>.lua` and paste the text into it unchanged.
 3. Restart the game (the web version needs a rebuild).
 
-- Each folder in `data/puzzles/` with at least one puzzle is a world. Its tab name is the folder name without the number, with `_` as a space and each word capitalised (`05_fixed_pieces` is "Fixed Pieces"). A new world is just a new folder.
+- Each folder in `data/puzzles/` with at least one puzzle is a world. Its tab name is the folder name without the number, with `_` as a space and each word capitalised (`04_two_sources` is "Two Sources"). A new world is just a new folder.
 - Every `.lua` file in a world folder is a puzzle, except `cutscene.lua`. Other files are ignored. A puzzle placed directly in `data/puzzles/` is not shown, and a test fails on it.
 - The `NN_` prefix sets the order, compared as a number; gaps are allowed. Equal numbers are ordered by name, and entries without a prefix come last, alphabetically. The level number shown in game is the position in the whole list, not the prefix.
 - The id (`<id>` or `<world>`) must be unique among all puzzles or all worlds, even across folders; a duplicate stops the game with an error naming both paths.

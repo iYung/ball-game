@@ -307,17 +307,17 @@ do
     print("PASS: apply_op scalar_mul")
 end
 
--- apply_op: whole-matrix add and subtract
+-- apply_op: whole-matrix add, positive and negative
 do
     local m = Matrix.new(2, 2, { {1, 2}, {3, 4} })
     local a = Sim.apply_op({ kind = "op", op = "scalar_add", params = { scalar = 7 } }, m)
     assert(a:equals(Matrix.new(2, 2, { {8, 9}, {10, 11} })), "apply_op scalar_add")
-    local s = Sim.apply_op({ kind = "op", op = "scalar_sub", params = { scalar = 3 } }, m)
-    assert(s:equals(Matrix.new(2, 2, { {-2, -1}, {0, 1} })), "apply_op scalar_sub")
+    local s = Sim.apply_op({ kind = "op", op = "scalar_add", params = { scalar = -3 } }, m)
+    assert(s:equals(Matrix.new(2, 2, { {-2, -1}, {0, 1} })), "apply_op scalar_add negative")
     local z = Sim.apply_op({ kind = "op", op = "scalar_add", params = { scalar = 0 } }, m)
     assert(z:equals(m), "apply_op scalar_add 0 is not replaced by the default")
     assert(m:equals(Matrix.new(2, 2, { {1, 2}, {3, 4} })), "source unchanged")
-    print("PASS: apply_op scalar_add/scalar_sub")
+    print("PASS: apply_op scalar_add")
 end
 
 -- apply_op: edge ops act on the requested edge
@@ -328,21 +328,19 @@ do
     end
     assert(run("edge_scale", "bottom", -1):equals(Matrix.new(2, 3, { {1, 2, 3}, {-4, -5, -6} })), "edge_scale")
     assert(run("edge_add", "right", 9):equals(Matrix.new(2, 3, { {1, 2, 12}, {4, 5, 15} })), "edge_add")
-    assert(run("edge_sub", "left", 5):equals(Matrix.new(2, 3, { {-4, 2, 3}, {-1, 5, 6} })), "edge_sub")
+    assert(run("edge_add", "left", -5):equals(Matrix.new(2, 3, { {-4, 2, 3}, {-1, 5, 6} })), "edge_add negative")
     assert(m:equals(Matrix.new(2, 3, { {1, 2, 3}, {4, 5, 6} })), "source unchanged")
     print("PASS: apply_op edge ops")
 end
 
--- apply_op: missing params take the op defaults (scale 2, add/sub 1, edge top)
+-- apply_op: missing params take the op defaults (scale 2, add 1, edge top)
 do
     local m = Matrix.new(2, 2, { {1, 2}, {3, 4} })
     local cases = {
         { "scalar_mul", { {2, 4}, {6, 8} } },
         { "scalar_add", { {2, 3}, {4, 5} } },
-        { "scalar_sub", { {0, 1}, {2, 3} } },
         { "edge_scale", { {2, 4}, {3, 4} } },
         { "edge_add",   { {2, 3}, {3, 4} } },
-        { "edge_sub",   { {0, 1}, {3, 4} } },
     }
     for _, c in ipairs(cases) do
         local expected = Matrix.new(2, 2, c[2])

@@ -377,14 +377,10 @@ function Sim.apply_op(tile, matrix)
         return matrix:scalar_mul(p.scalar)
     elseif op == "scalar_add" then
         return matrix:scalar_add(p.scalar)
-    elseif op == "scalar_sub" then
-        return matrix:scalar_sub(p.scalar)
     elseif op == "edge_scale" then
         return matrix:edge_scale(p.edge, p.scalar)
     elseif op == "edge_add" then
         return matrix:edge_add(p.edge, p.scalar)
-    elseif op == "edge_sub" then
-        return matrix:edge_sub(p.edge, p.scalar)
     elseif op == "transpose" then
         return matrix:transpose()
     elseif op == "rotate_90" then

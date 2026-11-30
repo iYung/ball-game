@@ -260,6 +260,8 @@ end
 -- ── Allowlist ───────────────────────────────────────────────────────────────
 do
     local editor, sm = new_editor()
+    place(editor, "source", 1, 1)
+    place(editor, "sink", 10, 10)
     local function toggle(op)
         click(editor, (Ops.is_two_cell(op) and "editor:allow_matrix:" or "editor:allow:") .. op)
     end
@@ -302,6 +304,7 @@ do
     local editor, sm = new_editor()
     place(editor, "source", 1, 1)
     place(editor, "source2", 7, 1)
+    place(editor, "sink", 10, 10)
     click(editor, "editor:input_sel:2")
     click(editor, "editor:input_rows_inc")
     click(editor, "editor:input_cell:3,2")

@@ -63,6 +63,10 @@ return {
         given = { solved = {} },
         steps = {
             { click_button = "Editor" },
+            { click_button = { id = "editor:pal:source" } },
+            { click_cell   = { 2, 2 } },
+            { click_button = { id = "editor:pal:sink" } },
+            { click_cell   = { 6, 2 } },
             { click_button = { id = "editor:test" } },
             { assert_text  = "INPUT" },
             { click_button = { id = "cmd:menu" } },

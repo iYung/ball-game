@@ -79,8 +79,8 @@ local k_ops = {
     -- op, default, min, max, text at max, text at min, edge
     { "scalar_mul", 2, -99, 99, "x99", "x-99" },
     { "edge_scale", 2, -99, 99, "x99", "x-99", "top" },
-    { "scalar_add", 1,   0, 99, "+99", "+0" },
-    { "edge_sub",   1,   0, 99, "-99", "-0",   "top" },
+    { "scalar_add", 1, -99, 99, "+99", "-99" },
+    { "edge_add",   1, -99, 99, "+99", "-99",  "top" },
 }
 
 local function tile_steps(steps, o)

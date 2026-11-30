@@ -95,7 +95,7 @@ local DIR_ARROWS = { right="->", left="<-", up="^", down="v" }
 local PALETTE_BUTTONS = { { kind="pusher", label="P" }, { sep=true } }
 for i, op in ipairs(Ops.ORDER) do
     table.insert(PALETTE_BUTTONS, { kind="op", op=op, label=Ops.label(op) })
-    if i == 6 then table.insert(PALETTE_BUTTONS, { sep=true }) end
+    if i == 4 then table.insert(PALETTE_BUTTONS, { sep=true }) end
 end
 -- The two-cell ops stay in the shape group (a separator of their own would overflow).
 for _, op in ipairs(Ops.MATRIX_ORDER) do
@@ -503,6 +503,7 @@ function MatrixScene:do_reset()
     self.occupied_ops   = {}
     self._last_fp       = {}
     self:_clear_pair_state()
+    self._anim_pushers_from = nil
     self.anim_t         = 1
     self.anim_ready     = false
     self:_clear_drag()   -- a held tile goes back to the board
@@ -556,6 +557,7 @@ function MatrixScene:start_run()
     self.occupied_ops    = {}
     self._last_fp        = {}
     self:_clear_pair_state()
+    self._anim_pushers_from = nil
     if self.input2_matrix then
         self.second_matrix = self.input2_matrix:copy()
         self.sim.second    = { x=p.source2.x, y=p.source2.y }
@@ -761,6 +763,7 @@ function MatrixScene:do_step()
     end
     local moved, blocked, collided = Sim.advance(st, Timeline.column(self.timeline, sim.tick + 1))
     if blocked then
+        self._anim_pushers_from = nil   -- a rejected tick is drawn settled
         self:_end_run(collided and "collided" or "blocked")
         return
     end
@@ -779,6 +782,7 @@ function MatrixScene:do_step()
     self._anim_display_matrix = mat
     self._anim_tag            = tag
     self._anim_second         = second
+    self._anim_pushers_from   = pushers_from
     local ok, merged          = self:_resolve_ops()
     self._anim_merged         = merged
 
@@ -1001,10 +1005,17 @@ function MatrixScene:draw_pusher(id, sx, sy, ghost, dir)
     end
 end
 
+-- While a tick is sliding, each pusher travels from its pre-tick position with the matrix.
 function MatrixScene:draw_live_pushers()
     if not self.sim then return end
-    for _, p in ipairs(self.sim.pushers) do
+    local t    = self.anim_t
+    local et   = t * t * (3 - 2 * t)  -- smooth-step
+    local from = t < 1 and self._anim_pushers_from
+    for i, p in ipairs(self.sim.pushers) do
         local sx, sy = cell_top_left(p.x, p.y)
+        if from then
+            sx, sy = lerp(from[i].px, sx, et), lerp(from[i].py, sy, et)
+        end
         self:draw_pusher(p.id, sx, sy, false, p.dir)
     end
 end

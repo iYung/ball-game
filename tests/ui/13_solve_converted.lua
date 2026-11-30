@@ -8,8 +8,7 @@
 local S = require("tests/support/shipped")
 
 local EDGES = { "top", "right", "bottom", "left" }          -- middle-third order
-local DEFAULT_K = { scalar_mul = 2, edge_scale = 2, scalar_add = 1, edge_add = 1,
-                    scalar_sub = 1, edge_sub = 1 }
+local DEFAULT_K = { scalar_mul = 2, edge_scale = 2, scalar_add = 1, edge_add = 1 }
 
 local function add(steps, step)
     steps[#steps + 1] = step
@@ -126,7 +125,7 @@ return {
         { cell = { 5, 7 }, op = "scalar_add", k = 4 },
     }, 15),
     spec("set_row", "combos", "Staircase", TURN,
-        { edge("edge_scale", 4, "bottom", 5, 2), edge("edge_sub", 8, "right", 7, 2) }),
+        { edge("edge_scale", 4, "bottom", 5, 2), edge("edge_add", -8, "right", 7, 2) }),
     spec("corner_case", "combos", "Corner Case", {
         pushers  = { { 1, 3 }, { 8, 1 }, { 10, 7 } },
         commands = { { "A", "right", 1 }, { "B", "down", 6 }, { "C", "left", 10 } },
@@ -148,9 +147,9 @@ return {
         pushers  = { { 1, 2 }, { 8, 1 }, { 10, 8 } },
         commands = { { "A", "right", 1 }, { "B", "down", 7 }, { "C", "left", 12 } },
     }, {
-        { cell = { 5, 2 }, op = "scalar_sub", k = 3 },
+        { cell = { 5, 2 }, op = "scalar_add", k = -3 },
         edge("edge_scale", -2, "left", 6, 3),
-        { cell = { 7, 2 }, op = "scalar_sub", k = 1 },
+        { cell = { 7, 2 }, op = "scalar_add", k = -1 },
         T(10, 3),
     }, 16),
     spec("flip_scale", "advanced", "Flip Scale Arch", {

@@ -14,7 +14,14 @@ local function run(steps, make_scene)
     assert(ok, tostring(err))
 end
 
-local OPEN_TEST = { { click_button = "Editor" }, { click_button = { id = "editor:test" } } }
+local OPEN_TEST = {
+    { click_button = "Editor" },
+    { click_button = { id = "editor:pal:source" } },
+    { click_cell = { 2, 2 } },
+    { click_button = { id = "editor:pal:sink" } },
+    { click_cell = { 6, 2 } },
+    { click_button = { id = "editor:test" } },
+}
 
 local function steps_after_open(...)
     local steps = {}

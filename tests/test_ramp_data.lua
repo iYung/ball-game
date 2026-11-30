@@ -86,8 +86,7 @@ end
 -- plus the tiles that cannot be run backwards (x0) and so must be tried forwards.
 local function one_step_from(tiles, target)
     local keys, forward = {}, {}
-    local opposite = { scalar_add = "scalar_sub", scalar_sub = "scalar_add",
-                       edge_add = "edge_sub", edge_sub = "edge_add" }
+    local adds = { scalar_add = true, edge_add = true }
     local repeats = { transpose = 1, flip_h = 1, flip_v = 1, rotate_90 = 3 }
     for _, tile in ipairs(tiles) do
         local op, params = tile.op, tile.params or {}
@@ -95,10 +94,10 @@ local function one_step_from(tiles, target)
         if repeats[op] then
             before = target
             for _ = 1, repeats[op] do before = Sim.apply_op(tile, before) end
-        elseif opposite[op] then
+        elseif adds[op] then
             local k = params.scalar or Ops.params(op).scalar
             before = Sim.apply_op(
-                { kind = "op", op = opposite[op], params = { edge = params.edge, scalar = k } },
+                { kind = "op", op = op, params = { edge = params.edge, scalar = -k } },
                 target)
         else
             assert(op == "scalar_mul" or op == "edge_scale", "cannot invert " .. op)

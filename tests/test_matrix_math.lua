@@ -125,19 +125,18 @@ local function check(src, op, args, expected, msg)
     assert_no_negative_zero(result, msg)
 end
 
--- scalar_add() / scalar_sub()
+-- scalar_add()
 do
     local a = m(2, 3, {{1,2,3},{4,5,9}})
     check(a, "scalar_add", {7}, m(2, 3, {{8,9,10},{11,12,16}}), "scalar_add above 9")
     check(a, "scalar_add", {0}, a, "scalar_add 0")
-    check(a, "scalar_sub", {5}, m(2, 3, {{-4,-3,-2},{-1,0,4}}), "scalar_sub negative results")
-    check(a, "scalar_sub", {0}, a, "scalar_sub 0")
+    check(a, "scalar_add", {-5}, m(2, 3, {{-4,-3,-2},{-1,0,4}}), "scalar_add negative results")
     check(m(1, 3, {{-1,0,1}}), "scalar_add", {1}, m(1, 3, {{0,1,2}}), "scalar_add one row")
-    check(m(3, 1, {{1},{2},{3}}), "scalar_sub", {1}, m(3, 1, {{0},{1},{2}}), "scalar_sub one column")
-    print("PASS: scalar_add/scalar_sub")
+    check(m(3, 1, {{1},{2},{3}}), "scalar_add", {-1}, m(3, 1, {{0},{1},{2}}), "scalar_add negative one column")
+    print("PASS: scalar_add")
 end
 
--- edge_scale() / edge_add() / edge_sub(): all four edges of a non-square matrix
+-- edge_scale() / edge_add(): all four edges of a non-square matrix
 do
     local a = m(3, 4, {{1,2,3,4},{5,6,7,8},{9,10,11,12}})
     check(a, "edge_scale", {"top", 2},    m(3, 4, {{2,4,6,8},{5,6,7,8},{9,10,11,12}}),     "edge_scale top")
@@ -148,13 +147,12 @@ do
     check(a, "edge_add", {"right", 9},    m(3, 4, {{1,2,3,13},{5,6,7,17},{9,10,11,21}}),   "edge_add right")
     check(a, "edge_add", {"bottom", 9},   m(3, 4, {{1,2,3,4},{5,6,7,8},{18,19,20,21}}),    "edge_add bottom")
     check(a, "edge_add", {"left", 9},     m(3, 4, {{10,2,3,4},{14,6,7,8},{18,10,11,12}}),  "edge_add left")
-    check(a, "edge_sub", {"top", 5},      m(3, 4, {{-4,-3,-2,-1},{5,6,7,8},{9,10,11,12}}), "edge_sub top")
-    check(a, "edge_sub", {"right", 5},    m(3, 4, {{1,2,3,-1},{5,6,7,3},{9,10,11,7}}),     "edge_sub right")
-    check(a, "edge_sub", {"bottom", 9},   m(3, 4, {{1,2,3,4},{5,6,7,8},{0,1,2,3}}),        "edge_sub bottom")
-    check(a, "edge_sub", {"left", 5},     m(3, 4, {{-4,2,3,4},{0,6,7,8},{4,10,11,12}}),    "edge_sub left")
+    check(a, "edge_add", {"top", -5},     m(3, 4, {{-4,-3,-2,-1},{5,6,7,8},{9,10,11,12}}), "edge_add negative top")
+    check(a, "edge_add", {"right", -5},   m(3, 4, {{1,2,3,-1},{5,6,7,3},{9,10,11,7}}),     "edge_add negative right")
+    check(a, "edge_add", {"bottom", -9},  m(3, 4, {{1,2,3,4},{5,6,7,8},{0,1,2,3}}),        "edge_add negative bottom")
+    check(a, "edge_add", {"left", -5},    m(3, 4, {{-4,2,3,4},{0,6,7,8},{4,10,11,12}}),    "edge_add negative left")
     for _, edge in ipairs({"top", "right", "bottom", "left"}) do
         check(a, "edge_add", {edge, 0}, a, "edge_add 0 " .. edge)
-        check(a, "edge_sub", {edge, 0}, a, "edge_sub 0 " .. edge)
     end
     check(a, "edge_scale", {"top", 0},   m(3, 4, {{0,0,0,0},{5,6,7,8},{9,10,11,12}}),    "edge_scale 0")
     check(a, "edge_scale", {"left", -1}, m(3, 4, {{-1,2,3,4},{-5,6,7,8},{-9,10,11,12}}), "edge_scale -1")
@@ -167,7 +165,7 @@ do
     for _, edge in ipairs({"top", "bottom"}) do
         check(row, "edge_scale", {edge, 3}, m(1, 3, {{3,6,9}}),  "one row scale " .. edge)
         check(row, "edge_add",   {edge, 2}, m(1, 3, {{3,4,5}}),  "one row add " .. edge)
-        check(row, "edge_sub",   {edge, 2}, m(1, 3, {{-1,0,1}}), "one row sub " .. edge)
+        check(row, "edge_add",   {edge, -2}, m(1, 3, {{-1,0,1}}), "one row negative add " .. edge)
     end
     check(row, "edge_add", {"left", 2},  m(1, 3, {{3,2,3}}), "one row left")
     check(row, "edge_add", {"right", 2}, m(1, 3, {{1,2,5}}), "one row right")
@@ -176,7 +174,7 @@ do
     for _, edge in ipairs({"left", "right"}) do
         check(col, "edge_scale", {edge, 3}, m(3, 1, {{3},{6},{9}}),  "one column scale " .. edge)
         check(col, "edge_add",   {edge, 2}, m(3, 1, {{3},{4},{5}}),  "one column add " .. edge)
-        check(col, "edge_sub",   {edge, 2}, m(3, 1, {{-1},{0},{1}}), "one column sub " .. edge)
+        check(col, "edge_add",   {edge, -2}, m(3, 1, {{-1},{0},{1}}), "one column negative add " .. edge)
     end
     check(col, "edge_add", {"top", 2},    m(3, 1, {{3},{2},{3}}), "one column top")
     check(col, "edge_add", {"bottom", 2}, m(3, 1, {{1},{2},{5}}), "one column bottom")

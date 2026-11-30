@@ -415,7 +415,7 @@ end
 -- The board drag ghost shows an op tile's operation and value.
 do
     local scene = new_scene()
-    scene._drag_tile  = { kind = "op", op = "scalar_sub", params = { scalar = 7 } }
+    scene._drag_tile  = { kind = "op", op = "scalar_add", params = { scalar = -7 } }
     scene._drag_ghost = { cx = 5, cy = 1 }
     assert(drawn(scene)["-7"], "op ghost drawn with its value")
     print("PASS: op drag ghost text")

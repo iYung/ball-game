@@ -111,22 +111,22 @@ do
     local editor, sm = new_editor()
     paste(editor, definition([[fixed_ops = {
         "flip_h",
-        "scalar_add",
+        "rotate_90",
         { op = "transpose" },
         { op = "flip_v", params = { scalar = 3 } },
         { op = "scalar_mul" },
-        { op = "scalar_sub", params = {} },
+        { op = "scalar_add", params = {} },
         { op = "edge_add", params = { edge = "left", scalar = 4, junk = 1 } },
         { op = "edge_scale", params = { edge = "bottom" } },
     }]]))
     assert(editor._paste_error == nil, tostring(editor._paste_error))
     local expected = {
         "flip_h",
-        "scalar_add",
+        "rotate_90",
         { op = "transpose" },
         { op = "flip_v" },
         { op = "scalar_mul" },
-        { op = "scalar_sub", params = { scalar = 1 } },
+        { op = "scalar_add", params = { scalar = 1 } },
         { op = "edge_add", params = { edge = "left", scalar = 4 } },
         { op = "edge_scale", params = { edge = "bottom", scalar = 2 } },
     }
@@ -150,18 +150,18 @@ do
         { op = "scalar_mul", params = { scalar = -99 } },
         { op = "scalar_mul", params = { scalar = 99 } },
         { op = "scalar_add", params = { scalar = 99 } },
-        { op = "scalar_sub", params = { scalar = 99 } },
+        { op = "scalar_add", params = { scalar = -99 } },
         { op = "edge_add", params = { edge = "left", scalar = 99 } },
-        { op = "edge_sub", params = { edge = "right", scalar = 99 } },
+        { op = "edge_add", params = { edge = "right", scalar = -99 } },
     }]]))
     assert(editor._paste_error == nil, tostring(editor._paste_error))
     local expected = {
         { op = "scalar_mul", params = { scalar = -99 } },
         { op = "scalar_mul", params = { scalar = 99 } },
         { op = "scalar_add", params = { scalar = 99 } },
-        { op = "scalar_sub", params = { scalar = 99 } },
+        { op = "scalar_add", params = { scalar = -99 } },
         { op = "edge_add", params = { edge = "left", scalar = 99 } },
-        { op = "edge_sub", params = { edge = "right", scalar = 99 } },
+        { op = "edge_add", params = { edge = "right", scalar = -99 } },
     }
     local def, text = copy(editor)
     assert(same(def.fixed_ops, expected), "limit values changed by Copy:\n" .. text)
@@ -188,10 +188,10 @@ for _, case in ipairs({
     { 'fixed_ops = { 7 }',                      "Unsupported op: 7" },
     { 'fixed_ops = { { op="scalar_mul", params={scalar=100} } }', "Invalid scalar for scalar_mul: 100" },
     { 'fixed_ops = { { op="scalar_mul", params={scalar=-100} } }', "Invalid scalar for scalar_mul: -100" },
-    { 'fixed_ops = { { op="scalar_add", params={scalar=-1} } }', "Invalid scalar for scalar_add: -1" },
-    { 'fixed_ops = { { op="edge_add", params={scalar=-1} } }', "Invalid scalar for edge_add: -1" },
-    { 'fixed_ops = { { op="scalar_sub", params={scalar=-1} } }', "Invalid scalar for scalar_sub: -1" },
-    { 'fixed_ops = { { op="edge_sub", params={scalar=-1} } }', "Invalid scalar for edge_sub: -1" },
+    { 'fixed_ops = { { op="scalar_add", params={scalar=-100} } }', "Invalid scalar for scalar_add: -100" },
+    { 'fixed_ops = { { op="scalar_add", params={scalar=100} } }', "Invalid scalar for scalar_add: 100" },
+    { 'fixed_ops = { { op="edge_add", params={scalar=-100} } }', "Invalid scalar for edge_add: -100" },
+    { 'fixed_ops = { { op="edge_add", params={scalar=100} } }', "Invalid scalar for edge_add: 100" },
     { 'fixed_ops = { { op="edge_add", params={edge="middle"} } }', "Invalid edge: middle" },
     { 'fixed_ops = { { op="scalar_add", params=3 } }', "Invalid params for scalar_add" },
     { 'fixed_ops = "flip_v"',                   "Invalid fixed_ops" },

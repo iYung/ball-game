@@ -64,6 +64,7 @@ for _, op in ipairs(ALL_OPS) do
         { id="editor:pal:"..op, kind="op", op=op, label=Ops.label(op) }
 end
 EDITOR_PALETTE[#EDITOR_PALETTE+1] = { sep=true }
+EDITOR_PALETTE[#EDITOR_PALETTE+1] = { id="editor:pal:move", kind="move", label="Mv" }
 EDITOR_PALETTE[#EDITOR_PALETTE+1] = { id="editor:pal:erase", kind="erase", label="Erase", w=PAL_ERASE_W }
 
 local CMD_BUTTONS = {
@@ -95,6 +96,27 @@ local function click_step()
     return love.keyboard.isDown("lshift", "rshift") and 10 or 1
 end
 
+local function is_two_cell_tile(tile)
+    return tile.kind == "op" and Ops.is_two_cell(tile.op)
+end
+
+-- The cells a piece covers with its anchor at (ax,ay), as { x, y, tag }. A
+-- two-cell op takes its partner from `facing` and tags its operands "L" and "R";
+-- anything else is a width x height block.
+local function piece_cells(tile, ax, ay, facing)
+    if is_two_cell_tile(tile) then
+        local px, py = Ops.partner(ax, ay, facing)
+        return { { x=ax, y=ay, tag="L" }, { x=px, y=py, tag="R" } }
+    end
+    local cells = {}
+    for dy = 0, (tile.height or 1) - 1 do
+        for dx = 0, (tile.width or 1) - 1 do
+            cells[#cells+1] = { x=ax+dx, y=ay+dy }
+        end
+    end
+    return cells
+end
+
 local function deep_copy(src)
     if type(src) ~= "table" then return src end
     local t = {}
@@ -102,8 +124,8 @@ local function deep_copy(src)
     return t
 end
 
--- The allowed ops in palette order. nil when the selection means "the ten classic
--- ops": nothing toggled, or exactly those ten.
+-- The allowed ops in palette order. nil when the selection means "all the one-cell
+-- ops": nothing toggled, or exactly those eight.
 local function ops_subset(allowed)
     local enabled, matrix = {}, false
     for _, op in ipairs(ALL_OPS) do
@@ -262,6 +284,7 @@ function EditorScene.new(scene_manager, settings_state)
     self._source2        = nil    -- the puzzle has two sources only while this is set
     self._sink           = nil
     self._mouse          = nil    -- last logical mouse position (for the T key)
+    self._drag           = nil    -- the piece held in Mv mode; it stays in the grid
     self:_reset_tool_facing()
     self._pal_rects      = {}
     self._hud_els        = {}
@@ -474,11 +497,12 @@ function EditorScene:ui_elements()
         }
     end
 
+    local test_ok = self:_test_blocker() == nil
     for i, cmd in ipairs(CMD_BUTTONS) do
         els[#els+1] = {
             id=cmd.id, label=cmd.label, kind="button",
             rect={x=CMD_X+(i-1)*CMD_BTN_STEP, y=BAR_BTN_Y, w=CMD_BTN_W, h=CMD_BTN_H},
-            enabled=true,
+            enabled=cmd.id ~= "editor:test" or test_ok,
         }
     end
 
@@ -581,6 +605,78 @@ function EditorScene:_place_at(cx, cy)
     end
 end
 
+-- ── Moving pieces ──────────────────────────────────────────────────────────
+
+-- The grid cell under a logical point, or nil.
+function EditorScene:_cell_at(mx, my)
+    local e = UI.element_at(self:ui_elements(), mx, my)
+    if not e then return nil end
+    local cx, cy = e.id:match("^cell:(%d+),(%d+)$")
+    if cx then return tonumber(cx), tonumber(cy) end
+    return nil
+end
+
+-- Holds the piece covering (cx,cy), if any. Nothing changes until a valid drop.
+function EditorScene:_pick_up(cx, cy)
+    if self._grid:get(cx, cy) == nil then return end
+    local ax, ay = self._grid:get_anchor(cx, cy)
+    local tile = self._grid:get(ax, ay)
+    local drag = { tile=tile, ax=ax, ay=ay, dx=cx-ax, dy=cy-ay }
+    if is_two_cell_tile(tile) then
+        drag.right  = cx ~= ax or cy ~= ay
+        drag.facing = tile.params.facing
+    end
+    self._drag       = drag
+    self._name_focus = false
+end
+
+-- The held piece dropped with the cursor on (cx,cy): its cells, then its anchor.
+-- The grabbed cell stays under the cursor, also after a two-cell op has turned.
+function EditorScene:_drop_footprint(cx, cy)
+    local drag = self._drag
+    local dx, dy = drag.dx, drag.dy
+    if is_two_cell_tile(drag.tile) then
+        dx, dy = 0, 0
+        if drag.right then dx, dy = Ops.partner(0, 0, drag.facing) end
+    end
+    local ax, ay = cx - dx, cy - dy
+    return piece_cells(drag.tile, ax, ay, drag.facing), ax, ay
+end
+
+-- True when every cell is on the board and free or the held piece's own.
+function EditorScene:_can_drop(cells)
+    local drag = self._drag
+    for _, c in ipairs(cells) do
+        if not self._grid:in_bounds(c.x, c.y) then return false end
+        local raw = self._grid.cells[c.y][c.x]
+        local own = raw == nil or raw == drag.tile
+            or (raw.ref and raw.ax == drag.ax and raw.ay == drag.ay)
+        if not own then return false end
+    end
+    return true
+end
+
+-- Moves the held piece to a valid drop. The same tile table is written back, so
+-- all of its state is kept.
+function EditorScene:_move_held(ax, ay)
+    local drag = self._drag
+    local tile = drag.tile
+    local old_facing = tile.params and tile.params.facing
+    for _, c in ipairs(piece_cells(tile, drag.ax, drag.ay, old_facing)) do
+        self._grid.cells[c.y][c.x] = nil
+    end
+    if is_two_cell_tile(tile) then tile.params.facing = drag.facing end
+
+    if tile.kind == "source" then
+        self._grid:set_multi_2d(ax, ay, tile, tile.width, tile.height)
+        if tile.slot == 2 then self._source2 = {x=ax, y=ay}
+        else                   self._source  = {x=ax, y=ay} end
+    else
+        self._grid:put(ax, ay, tile)
+        if tile.kind == "sink" then self._sink = {x=ax, y=ay} end
+    end
+end
+
 -- ── Matrix helpers ─────────────────────────────────────────────────────────
 
 function EditorScene:_source_pos(slot)
@@ -642,6 +738,12 @@ end
 
 -- ── Clipboard ──────────────────────────────────────────────────────────────
 
+-- Shows a red message above the command buttons for a short while.
+function EditorScene:_show_error(msg)
+    self._paste_error   = msg
+    self._paste_error_t = 2.0
+end
+
 -- Loads the clipboard definition; on bad input shows why and changes nothing.
 function EditorScene:_paste()
     local def = DefParser.parse(love.system.getClipboardText())
@@ -654,14 +756,23 @@ function EditorScene:_paste()
         self:_load_def(def)
         self:_rebuild_hud()
     else
-        self._paste_error   = msg
-        self._paste_error_t = 2.0
+        self:_show_error(msg)
     end
 end
 
 -- ── Input ──────────────────────────────────────────────────────────────────
 
 function EditorScene:key_pressed(key)
+    -- While a piece is held, keys act on it alone.
+    local drag = self._drag
+    if drag then
+        if key == "escape" then
+            self._drag = nil
+        elseif key == "t" and is_two_cell_tile(drag.tile) then
+            drag.facing = Ops.next_facing(drag.facing)   -- the preview shows the fit
+        end
+        return
+    end
     if self._name_focus then
         if key == "backspace" then
             self._name = self._name:sub(1, -2)
@@ -708,13 +819,21 @@ end
 
 function EditorScene:mouse_pressed(mx, my, btn)
     self._mouse = {x=mx, y=my}
+    -- Another press while a piece is held cancels the drag: a right click does
+    -- only that, a left click then acts as usual.
+    if self._drag then
+        if btn == 2 then self._drag = nil; return end
+        if btn == 1 then self._drag = nil end
+    end
     local e = UI.element_at(self:ui_elements(), mx, my)
     if e then
         -- Grid cell elements: route to place/erase.
         local cell_x, cell_y = e.id:match("^cell:(%d+),(%d+)$")
         if cell_x then
             local cx, cy = tonumber(cell_x), tonumber(cell_y)
-            if btn == 1 then
+            if btn == 1 and self._sel and self._sel.kind == "move" then
+                self:_pick_up(cx, cy)
+            elseif btn == 1 then
                 local tile    = self._grid:get(cx, cy)
                 local erasing = self._sel and self._sel.kind == "erase"
                 local is_op   = not erasing and tile ~= nil and tile.kind == "op"
@@ -741,12 +860,21 @@ function EditorScene:mouse_pressed(mx, my, btn)
             elseif e.id == "editor:copy" then
                 love.system.setClipboardText(self:_serialize())
                 self._copy_flash = 2.0
+                -- Both messages are drawn in the same place.
+                self._paste_error   = nil
+                self._paste_error_t = 0
             elseif e.id == "editor:paste" then
                 self:_paste()
             elseif e.id == "editor:test" then
-                local def = self:_build_def()
-                local ms  = require("lua/game/scenes/matrix_scene")
-                self._scene_manager:switch(ms.new_from_def(def, self._scene_manager, self, self._settings_state))
+                local blocker = self:_test_blocker()
+                if blocker then
+                    self._copy_flash = 0
+                    self:_show_error(blocker)
+                else
+                    local def = self:_build_def()
+                    local ms  = require("lua/game/scenes/matrix_scene")
+                    self._scene_manager:switch(ms.new_from_def(def, self._scene_manager, self, self._settings_state))
+                end
             elseif e.id == "editor:input_rows_dec" then
                 self:_resize_input(-1, 0)
             elseif e.id == "editor:input_rows_inc" then
@@ -807,6 +935,17 @@ function EditorScene:mouse_pressed(mx, my, btn)
     end
 end
 
+function EditorScene:mouse_released(mx, my, btn)
+    self._mouse = {x=mx, y=my}
+    if btn ~= 1 or not self._drag then return end
+    local cx, cy = self:_cell_at(mx, my)
+    if cx then
+        local cells, ax, ay = self:_drop_footprint(cx, cy)
+        if self:_can_drop(cells) then self:_move_held(ax, ay) end
+    end
+    self._drag = nil
+end
+
 -- ── Update ─────────────────────────────────────────────────────────────────
 
 function EditorScene:update(dt)
@@ -855,6 +994,16 @@ function EditorScene:_default_source()
     end
     -- A 10x10 board always has room beside one source of at most 4x4.
     return beside
+end
+
+-- nil when Test is allowed, else what the board still needs: a sink and at
+-- least one source, actually placed (the defaults below do not count).
+function EditorScene:_test_blocker()
+    local has_source = self._source or self._source2
+    if has_source and self._sink then return nil end
+    if has_source then return "Place a sink first" end
+    if self._sink then return "Place a source first" end
+    return "Place a source and a sink first"
 end
 
 function EditorScene:_build_def()
@@ -1143,6 +1292,65 @@ local function draw_tool_label(op, facing, r)
         x - 4*dx + 5*dy,   y - 4*dy - 5*dx)
 end
 
+-- The board text of one cell of a piece, for the drop preview.
+function EditorScene:_preview_label(tile, tag)
+    if tile.kind == "source" then
+        local index = self:_source_index(tile)
+        return index and ("SRC " .. index) or "SRC"
+    end
+    if tile.kind == "sink"   then return "SINK" end
+    if tile.kind == "gap"    then return "×" end
+    if tile.kind == "pusher" then return string.char(64 + (tile.id or 1)) end
+    if tag then return tag .. " " .. Ops.label(tile.op) end
+    return Ops.tile_text(tile.op, tile.params)
+end
+
+-- The held piece shown as lifted where it is, then the drop preview under the
+-- cursor: green when the drop is valid, red when not.
+function EditorScene:_draw_drag()
+    local drag = self._drag
+    local tile = drag.tile
+    local tw, th = tile.width or 1, tile.height or 1
+    local ax, ay = drag.ax, drag.ay
+    if is_two_cell_tile(tile) then
+        local px, py = Ops.partner(ax, ay, tile.params.facing)
+        tw, th = math.abs(px - ax) + 1, math.abs(py - ay) + 1
+        ax, ay = math.min(ax, px), math.min(ay, py)
+    end
+    local sx, sy = cell_top_left(ax, ay)
+    local w, h   = tw * CELL_SIZE, th * CELL_SIZE
+    love.graphics.setColor(0, 0, 0, 0.55)
+    love.graphics.rectangle("fill", sx, sy, w, h)
+    love.graphics.setColor(0.8, 0.9, 1.0, 1)
+    love.graphics.setLineWidth(2)
+    love.graphics.rectangle("line", sx + 1, sy + 1, w - 2, h - 2)
+    love.graphics.setLineWidth(1)
+
+    local m = self._mouse
+    if not m then return end
+    local cx, cy = self:_cell_at(m.x, m.y)
+    if not cx then return end
+    local cells = self:_drop_footprint(cx, cy)
+    local valid = self:_can_drop(cells)
+    love.graphics.setFont(self._font_cell)
+    for _, c in ipairs(cells) do
+        if self._grid:in_bounds(c.x, c.y) then
+            local px, py = cell_top_left(c.x, c.y)
+            if valid then love.graphics.setColor(0.14, 0.35, 0.14, 1)
+            else          love.graphics.setColor(0.35, 0.14, 0.14, 1) end
+            love.graphics.rectangle("fill", px, py, CELL_SIZE, CELL_SIZE)
+            love.graphics.setColor(valid and 0.34 or 0.74, valid and 0.74 or 0.26,
+                valid and 0.34 or 0.26, 1)
+            love.graphics.setLineWidth(2)
+            love.graphics.rectangle("line", px + 1, py + 1, CELL_SIZE - 2, CELL_SIZE - 2)
+            love.graphics.setLineWidth(1)
+            love.graphics.setColor(0.82, 0.82, 0.82, 1)
+            love.graphics.printf(self:_preview_label(tile, c.tag),
+                px, py + CELL_SIZE / 2 - 8, CELL_SIZE, "center")
+        end
+    end
+end
+
 function EditorScene:_draw_hud()
     local hx = HUD_X + HUD_PAD
     local fu = self._font_ui
@@ -1262,6 +1470,8 @@ function EditorScene:draw()
         end
     end
 
+    if self._drag then self:_draw_drag() end
+
     -- HUD background
     love.graphics.setColor(0.07, 0.07, 0.12, 1)
     love.graphics.rectangle("fill", HUD_X, 0, W-HUD_X, PALETTE_Y)
@@ -1281,13 +1491,21 @@ function EditorScene:draw()
     for _, e in ipairs(self:ui_elements()) do
         if e.rect.y >= PALETTE_Y then
             local r = e.rect
-            love.graphics.setColor(0.12, 0.12, 0.20, 1)
+            local fill   = {0.12, 0.12, 0.20, 1}
+            local border = e.selected and {0.8,0.9,1.0,1} or {0.3,0.3,0.45,1}
+            local text   = {0.85, 0.85, 0.9, 1}
+            if not e.enabled then
+                fill   = {0.09, 0.09, 0.13, 1}
+                border = {0.18, 0.18, 0.26, 1}
+                text   = {0.40, 0.40, 0.48, 1}
+            end
+            love.graphics.setColor(fill)
             love.graphics.rectangle("fill", r.x, r.y, r.w, r.h, 4, 4)
-            love.graphics.setColor(e.selected and {0.8,0.9,1.0,1} or {0.3,0.3,0.45,1})
+            love.graphics.setColor(border)
             love.graphics.setLineWidth(e.selected and 2 or 1)
             love.graphics.rectangle("line", r.x, r.y, r.w, r.h, 4, 4)
             love.graphics.setLineWidth(1)
-            love.graphics.setColor(0.85, 0.85, 0.9, 1)
+            love.graphics.setColor(text)
             love.graphics.setFont(self._font_ui)
             local op = e.id:match("^editor:pal:(.+)$")
             if op and Ops.is_two_cell(op) then

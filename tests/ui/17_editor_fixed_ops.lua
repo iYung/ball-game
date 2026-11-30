@@ -29,6 +29,12 @@ add({ click_button = { id = "cmd:menu" } },
     { click_button = "Editor" })
 paste_and_test()   -- a fresh editor, pasting the copied text
 
+local NEGATIVE = 'return { name="Negative", grid_w=10, grid_h=10, source={x=2,y=2}, sink={x=6,y=2},'
+    .. ' ops={}, fixed_ops={{op="scalar_add",params={scalar=-3}},'
+    .. '{op="edge_add",params={scalar=-3,edge="top"}}},'
+    .. ' input={rows=2,cols=2,values={{1,0},{0,1}}},'
+    .. ' target={rows=2,cols=2,values={{1,0},{0,1}}} }'
+
 return {
     {
         name  = "fixed ops and empty ops survive Paste, Test and Copy",
@@ -44,6 +50,31 @@ return {
             { click_button = "Editor" },
             { click_button = { id = "editor:paste" } },
             { assert_text  = "Unsupported op: abs" },
+        },
+    },
+    {
+        name  = "fixed add ops with negative k show signed labels and place signed tiles",
+        given = { solved = {} },
+        steps = {
+            { set_clipboard = NEGATIVE },
+            { click_button   = "Editor" },
+            { click_button   = { id = "editor:paste" } },
+            { click_button   = { id = "editor:test" } },
+            { assert_button  = { label = "-3!" } },
+            { assert_button  = { label = "-3^!" } },
+            { assert_text    = "-3!" },
+            { assert_text    = "-3^!" },
+            { assert_no_text = "+-" },
+            { click_button   = { id = "palette:fixed:scalar_add" } },
+            { click_cell     = { 4, 5 } },
+            { assert_tile    = { x = 4, y = 5, kind = "op", op = "scalar_add", scalar = -3 } },
+            { assert_text    = "-3" },
+            { assert_no_text = "+-" },
+            { click_button   = { id = "palette:fixed:edge_add" } },
+            { click_cell     = { 7, 5 } },
+            { assert_tile    = { x = 7, y = 5, kind = "op", op = "edge_add", scalar = -3, edge = "top" } },
+            { assert_text    = "-3" },
+            { assert_no_text = "+-" },
         },
     },
 }

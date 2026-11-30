@@ -5,6 +5,7 @@
 --   3. a turned edge tile changes exactly that edge during a run
 --   4. fixed (Add Only) and locked (Locked Scale) tiles cannot be edited
 --   5. Mv keeps k and edge; the eraser removes a tile from any third
+--   6. add tiles go negative: sign text, turning, Mv, a run; no subtract buttons
 --
 -- Puzzle 1 has no `ops` restriction, so every op button is shown.
 -- Edge direction is asserted on tile state and on run results: the timeline
@@ -63,10 +64,8 @@ local k_ops = {
     -- op, default, min, max, text at default, text at max, text at min, edge
     { "scalar_mul", 2, -99, 99, "x2", "x99", "x-99" },
     { "edge_scale", 2, -99, 99, "x2", "x99", "x-99", "top" },
-    { "scalar_add", 1,   0, 99, "+1", "+99", "+0"   },
-    { "edge_add",   1,   0, 99, "+1", "+99", "+0",   "top" },
-    { "scalar_sub", 1,   0, 99, "-1", "-99", "-0"   },
-    { "edge_sub",   1,   0, 99, "-1", "-99", "-0",   "top" },
+    { "scalar_add", 1, -99, 99, "+1", "+99", "-99"  },
+    { "edge_add",   1, -99, 99, "+1", "+99", "-99",  "top" },
 }
 for _, o in ipairs(k_ops) do
     local op, default, min, max, default_text, max_text, min_text, edge = unpack(o)
@@ -123,27 +122,27 @@ end
 -- 2. Middle third turns an edge tile -----------------------------------------
 
 local edge_ops = {
-    -- op, k after two right clicks, its text
-    { "edge_scale", 4, "x4" },
-    { "edge_add",   3, "+3" },
-    { "edge_sub",   3, "-3" },
+    -- op, third clicked to set k, number of clicks, k afterwards, its text
+    { "edge_scale", "right", 2,  4, "x4" },
+    { "edge_add",   "right", 2,  3, "+3" },
+    { "edge_add",   "left",  4, -3, "-3" },
 }
 for _, e in ipairs(edge_ops) do
-    local op, k, text = unpack(e)
+    local op, part, n, k, text = unpack(e)
     local steps = open_puzzle_1()
     pick(steps, op)
     click(steps, 6, 3)
-    click(steps, 6, 3, "right", 2)
+    click(steps, 6, 3, part, n)
     expect(steps, 6, 3, op, k, "top")
     for _, edge in ipairs({ "right", "bottom", "left", "top", "right" }) do
         click(steps, 6, 3, "centre")
         expect(steps, 6, 3, op, k, edge)
-        add(steps, { assert_text = text })
+        add(steps, { assert_text = text }, { assert_no_text = "+-" })
     end
     -- Changing k keeps the direction.
     click(steps, 6, 3, "left")
     expect(steps, 6, 3, op, k - 1, "right")
-    spec(op .. " tile: middle turns top, right, bottom, left, top and keeps k", steps)
+    spec(op .. " tile " .. text .. ": middle turns top, right, bottom, left, top and keeps k", steps)
 end
 
 -- 3. A turned edge tile changes exactly that edge during a run ----------------
@@ -156,7 +155,7 @@ local runs = {
     { "edge_add",   1, "right",  0,  1, { { 1, 1 }, { 0, 2 } } },
     { "edge_add",   2, "bottom", 0,  1, { { 1, 0 }, { 1, 2 } } },
     { "edge_add",   3, "left",   0,  1, { { 2, 0 }, { 1, 1 } } },
-    { "edge_sub",   3, "left",   0,  1, { { 0, 0 }, { -1, 1 } } },
+    { "edge_add",   3, "left",   2, -1, { { 0, 0 }, { -1, 1 } } },
     { "edge_scale", 1, "right",  3, -1, { { 1, 0 }, { 0, -1 } } },
 }
 for _, r in ipairs(runs) do
@@ -176,7 +175,7 @@ for _, r in ipairs(runs) do
         { wait_until = { text = "FAIL", max_frames = 3000 } },
         { wait_until = { matrix = result, max_frames = 600 } },
         { assert_matrix = result })
-    spec(op .. " turned " .. edge .. " changes only that edge in a run", steps)
+    spec(op .. " " .. k .. " turned " .. edge .. " changes only that edge in a run", steps)
 end
 
 -- 4. Fixed and locked tiles ---------------------------------------------------
@@ -284,6 +283,83 @@ do
     empty(steps, 9, 4)
     add(steps, { assert_no_text = "x-3" })
     spec("Mv keeps k and edge; the eraser removes a tile from the middle third", steps)
+end
+
+-- 6. Negative add tiles -------------------------------------------------------
+
+for _, o in ipairs({ { "scalar_add" }, { "edge_add", "top" } }) do
+    local op, edge = unpack(o)
+    local steps = open_puzzle_1()
+    pick(steps, op)
+    click(steps, 5, 2)
+    expect(steps, 5, 2, op, 1, edge)
+    add(steps, { assert_text = "+1" })
+    for _, s in ipairs({
+        { "left", 0, "+0" }, { "left", -1, "-1" }, { "left", -2, "-2" },
+        { "right", -1, "-1" }, { "right", 0, "+0" }, { "right", 1, "+1" },
+    }) do
+        local part, k, text = unpack(s)
+        click(steps, 5, 2, part)
+        expect(steps, 5, 2, op, k, edge)
+        add(steps, { assert_text = text }, { assert_no_text = "+-" })
+    end
+    spec(op .. " tile steps through +0 into negatives and back", steps)
+end
+
+do
+    local steps = open_puzzle_1()
+    pick(steps, "edge_add")
+    click(steps, 5, 2)
+    click(steps, 5, 2, "left", 4)
+    click(steps, 5, 2, "centre")
+    expect(steps, 5, 2, "edge_add", -3, "right")
+    pick(steps, "drag")
+    add(steps, { drag = { from = { cell = { 5, 2 } }, to = { cell = { 6, 4 } } } })
+    empty(steps, 5, 2)
+    expect(steps, 6, 4, "edge_add", -3, "right")
+    add(steps, { assert_text = "-3" }, { assert_no_text = "+-" })
+    pick(steps, "pusher")
+    click(steps, 6, 4, "centre")
+    expect(steps, 6, 4, "edge_add", -3, "bottom")
+    add(steps, { assert_text = "-3" }, { assert_no_text = "+-" })
+    spec("a negative edge add tile keeps k and edge when turned and moved", steps)
+end
+
+do
+    -- The whole add fires first, then the left edge add.
+    local steps = open_puzzle_1()
+    pick(steps, "pusher")
+    click(steps, 1, 5)
+    add(steps, { drag = { from = { id = "chip:right" }, to = { slot = { 1, 1 } } } })
+    pick(steps, "scalar_add")
+    click(steps, 4, 5)
+    click(steps, 4, 5, "left", 3)
+    expect(steps, 4, 5, "scalar_add", -2)
+    pick(steps, "edge_add")
+    click(steps, 7, 5)
+    click(steps, 7, 5, "centre", 3)
+    click(steps, 7, 5, "left", 2)
+    expect(steps, 7, 5, "edge_add", -1, "left")
+    local result = { { -2, -2 }, { -3, -1 } }
+    add(steps,
+        { assert_text = "-2" }, { assert_text = "-1" }, { assert_no_text = "+-" },
+        { assert_matrix = { { 1, 0 }, { 0, 1 } } },
+        { click_button = "Run" },
+        { wait_until = { text = "FAIL", max_frames = 3000 } },
+        { wait_until = { matrix = result, max_frames = 600 } },
+        { assert_matrix = result },
+        { assert_no_text = "+-" })
+    spec("a run applies a negative whole add and a negative edge add", steps)
+end
+
+do
+    local steps = open_puzzle_1()
+    add(steps,
+        { assert_button = { id = "palette:scalar_add", visible = true } },
+        { assert_button = { id = "palette:edge_add", visible = true } },
+        { assert_button = { id = "palette:scalar_sub", visible = false } },
+        { assert_button = { id = "palette:edge_sub", visible = false } })
+    spec("the palette has no subtract buttons", steps)
 end
 
 return specs

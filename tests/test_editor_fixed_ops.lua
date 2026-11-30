@@ -144,12 +144,54 @@ do
     print("PASS: string and table entries")
 end
 
+do
+    local editor, sm = new_editor()
+    paste(editor, definition([[ops = {}, fixed_ops = {
+        { op = "scalar_mul", params = { scalar = -99 } },
+        { op = "scalar_mul", params = { scalar = 99 } },
+        { op = "scalar_add", params = { scalar = 99 } },
+        { op = "scalar_add", params = { scalar = -99 } },
+        { op = "edge_add", params = { edge = "left", scalar = 99 } },
+        { op = "edge_add", params = { edge = "right", scalar = -99 } },
+    }]]))
+    assert(editor._paste_error == nil, tostring(editor._paste_error))
+    local expected = {
+        { op = "scalar_mul", params = { scalar = -99 } },
+        { op = "scalar_mul", params = { scalar = 99 } },
+        { op = "scalar_add", params = { scalar = 99 } },
+        { op = "scalar_add", params = { scalar = -99 } },
+        { op = "edge_add", params = { edge = "left", scalar = 99 } },
+        { op = "edge_add", params = { edge = "right", scalar = -99 } },
+    }
+    local def, text = copy(editor)
+    assert(same(def.fixed_ops, expected), "limit values changed by Copy:\n" .. text)
+
+    local again = new_editor()
+    paste(again, text)
+    assert(again._paste_error == nil, tostring(again._paste_error))
+    local _, text2 = copy(again)
+    assert(text2 == text, "limit values change on a second round trip:\n" .. text2)
+
+    local scene = test_scene(editor, sm)
+    assert(same(scene._custom_puzzle.fixed_ops, expected), "Test gets the limit values")
+    local els = scene:ui_elements()
+    for _, entry in ipairs(expected) do
+        assert(UI.find(els, "palette:fixed:" .. entry.op), "no fixed button for " .. entry.op)
+    end
+    print("PASS: fixed_ops at the k limits")
+end
+
 for _, case in ipairs({
     { 'fixed_ops = { "abs" }',                  "Unsupported op: abs" },
     { 'fixed_ops = { "flip_v", { op="abs" } }', "Unsupported op: abs" },
     { 'fixed_ops = { {} }',                     "Unsupported op: nil" },
     { 'fixed_ops = { 7 }',                      "Unsupported op: 7" },
-    { 'fixed_ops = { { op="scalar_mul", params={scalar=10} } }', "Invalid scalar for scalar_mul: 10" },
+    { 'fixed_ops = { { op="scalar_mul", params={scalar=100} } }', "Invalid scalar for scalar_mul: 100" },
+    { 'fixed_ops = { { op="scalar_mul", params={scalar=-100} } }', "Invalid scalar for scalar_mul: -100" },
+    { 'fixed_ops = { { op="scalar_add", params={scalar=-100} } }', "Invalid scalar for scalar_add: -100" },
+    { 'fixed_ops = { { op="scalar_add", params={scalar=100} } }', "Invalid scalar for scalar_add: 100" },
+    { 'fixed_ops = { { op="edge_add", params={scalar=-100} } }', "Invalid scalar for edge_add: -100" },
+    { 'fixed_ops = { { op="edge_add", params={scalar=100} } }', "Invalid scalar for edge_add: 100" },
     { 'fixed_ops = { { op="edge_add", params={edge="middle"} } }', "Invalid edge: middle" },
     { 'fixed_ops = { { op="scalar_add", params=3 } }', "Invalid params for scalar_add" },
     { 'fixed_ops = "flip_v"',                   "Invalid fixed_ops" },

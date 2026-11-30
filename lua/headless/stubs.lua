@@ -38,6 +38,11 @@ function Stubs.clear_text() _text = {} end
 local _mx, _my = 0, 0
 function Stubs.set_mouse(x, y) _mx, _my = x, y end
 
+-- Virtual keys -----------------------------------------------------------
+local _keys = {}
+function Stubs.set_key_down(key, down) _keys[key] = down and true or nil end
+function Stubs.reset_keys() _keys = {} end
+
 -- Stub image returned by any love.graphics.new*() call.
 local function make_stub_image()
   return {
@@ -90,7 +95,13 @@ setmetatable(graphics_stub, {
 love.graphics = graphics_stub
 
 love.keyboard = love.keyboard or {}
-love.keyboard.isDown = function() return false end
+-- Like LOVE's: true if any of the named keys is down.
+love.keyboard.isDown = function(...)
+  for i = 1, select("#", ...) do
+    if _keys[(select(i, ...))] then return true end
+  end
+  return false
+end
 
 love.mouse = love.mouse or {}
 love.mouse.getX        = function() return _mx end

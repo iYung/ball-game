@@ -45,18 +45,18 @@ The **left column** holds the op tiles (drag them onto the grid). The **bottom b
 
 | Palette | Op | Acts on | *k* (default) |
 |---------|----|---------|---------------|
-| `xk` | Scale: multiply by *k* | whole matrix | −9 to 9 (2) |
-| `xk^` | Scale | one edge | −9 to 9 (2) |
-| `+k` | Add *k* | whole matrix | −9 to 9 (1) |
-| `+k^` | Add | one edge | −9 to 9 (1) |
+| `xk` | Scale: multiply by *k* | whole matrix | −99 to 99 (2) |
+| `xk^` | Scale | one edge | −99 to 99 (2) |
+| `+k` | Add *k* | whole matrix | −99 to 99 (1) |
+| `+k^` | Add | one edge | −99 to 99 (1) |
 | `T` | Transpose | whole matrix | — |
 | `R90` | Rotate 90° clockwise (swaps the dimensions) | whole matrix | — |
 | `FLh` | Flip left-right (reverse the columns) | whole matrix | — |
 | `FLv` | Flip up-down (reverse the rows) | whole matrix | — |
 
-An **edge** is the top row, right column, bottom row or left column of the matrix as it is when the tile fires. A new edge tile targets the top; its arrow (`^ > v <`) and a solid bar show the targeted side. Only *k* is limited: results may be negative or larger than 9. Scaling by −1 negates.
+An **edge** is the top row, right column, bottom row or left column of the matrix as it is when the tile fires. A new edge tile targets the top; its arrow (`^ > v <`) and a solid bar show the targeted side. Only *k* is limited: results may be negative or larger than 99. Scaling by −1 negates.
 
-**Editing a placed tile:** click the left third for *k* − 1 and the right third for *k* + 1 (it stops at the limits). Click the middle third of an edge tile to turn it clockwise (top, right, bottom, left); the middle does nothing on other tiles. With **[X]** selected, a click on any third erases the tile.
+**Editing a placed tile:** click the left third for *k* − 1 and the right third for *k* + 1. Hold either **Shift** key while clicking to step by 10 instead. Both stop at the limits without wrapping; *k* cannot be typed, and touch screens have no Shift. Click the middle third of an edge tile to turn it clockwise (top, right, bottom, left); the middle does nothing on other tiles. With **[X]** selected, a click on any third erases the tile.
 
 A one-cell op fires once when a matrix first covers its cell, and re-arms after that matrix leaves it. With two matrices each one fires and re-arms tiles independently.
 
@@ -94,10 +94,10 @@ Progress is saved by puzzle and world id (the file or folder name without its nu
 
 A built-in puzzle editor is accessible from the title screen — press **E** or click **(E) Editor**.
 
-The editor has the same 10×10 grid as the game and a bottom palette with **SRC** (Source), **SRC2** (second source), **SNK** (Sink), **GAP**, the pusher **P**, all ten op tiles, **Mv** and **Erase**; **Back**, **Test**, **Copy** and **Paste** sit at the right end of the palette. Every tile you place is exported as locked, but stays editable inside the editor: click the thirds of an op tile to change *k* or turn its edge, as in the game. Select **Erase** and click a tile to remove it (any cell of a source or matrix op works), or right-click it. **M+** and **Mx** are turned as in the game: click either cell of a placed tile, click the selected palette button again, or press `T` (not while typing the name). The puzzle has two sources only while **SRC2** is on the grid; if **SRC2** is placed without **SRC**, **Copy** and **Test** put Source 1 on a spot that does not overlap it. Placing a tool, including the Sink, never replaces an occupied cell. Up to 8 pushers can be placed; each gets the lowest free letter (A–H), which is saved with the puzzle. The right-hand HUD lets you:
+The editor has the same 10×10 grid as the game and a bottom palette with **SRC** (Source), **SRC2** (second source), **SNK** (Sink), **GAP**, the pusher **P**, all ten op tiles, **Mv** and **Erase**; **Back**, **Test**, **Copy** and **Paste** sit at the right end of the palette. Every tile you place is exported as locked, but stays editable inside the editor: click the thirds of an op tile to change *k* or turn its edge, as in the game (**Shift**-click changes *k* by 10). Select **Erase** and click a tile to remove it (any cell of a source or matrix op works), or right-click it. **M+** and **Mx** are turned as in the game: click either cell of a placed tile, click the selected palette button again, or press `T` (not while typing the name). The puzzle has two sources only while **SRC2** is on the grid; if **SRC2** is placed without **SRC**, **Copy** and **Test** put Source 1 on a spot that does not overlap it. Placing a tool, including the Sink, never replaces an occupied cell. Up to 8 pushers can be placed; each gets the lowest free letter (A–H), which is saved with the puzzle. The right-hand HUD lets you:
 
 - Set the **puzzle name** (click the name field to type)
-- Edit the **INPUT 1**, **INPUT 2** (switch with **#1** / **#2**) and **TARGET** matrices (rows/cols spinners and click-to-edit value cells). A source that no longer fits after a resize is removed
+- Edit the **INPUT 1**, **INPUT 2** (switch with **#1** / **#2**) and **TARGET** matrices (rows/cols spinners and click-to-edit value cells). Click the left third of a value cell to subtract 1 and anywhere else in it to add 1, or hold **Shift** to step by 10; values stop at −99 and 99. A pasted value outside that range is shown as is and snaps into it on the first click. A source that no longer fits after a resize is removed
 - Choose which ops the player can freely use (**op allowlist** toggles; with nothing selected, or exactly the eight one-cell ops, those eight are offered; **M+** / **Mx** are offered only when toggled on. After pasting a puzzle with `ops = {}`, none are offered until a toggle is clicked)
 
 **Moving pieces:** select **Mv** and drag any placed piece (**SRC**, **SRC2**, **SNK**, **GAP**, a pusher or an op) to move it with all its settings kept (*k*, edge, orientation, pusher letter, source number and size). The cell you grabbed stays under the cursor. The preview is green where the drop is valid and red where it is not; the piece's own cells count as free, so a source or matrix op can be shifted by one cell. Releasing anywhere invalid, including off the grid, leaves the piece where it was. In this mode a left click never edits *k* or an edge, or turns a matrix op. While holding a matrix op, `T` turns it (applied only by a valid drop). A right click or `Esc` cancels the drag; with nothing held they erase and leave the editor as usual. Using another button while holding cancels the drag first. The default source and sink positions used by **Copy** and **Test** are not pieces, so they can be dragged only once placed.

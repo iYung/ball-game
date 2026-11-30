@@ -19,8 +19,8 @@ Ops.OFFSETS = {
     top    = { dx =  0, dy = -1 },
 }
 
-local SCALE = { default = 2, min = -9, max = 9 }
-local SHIFT = { default = 1, min = -9, max = 9 }
+local SCALE = { default = 2, min = -99, max = 99 }
+local SHIFT = { default = 1, min = -99, max = 99 }
 
 local DEFS = {
     scalar_mul = { label = "xk",  prefix = "x", k = SCALE },
@@ -116,9 +116,10 @@ function Ops.part(rel_x, cell_size)
     return "centre"
 end
 
--- Edit a placed tile's params in place. Left/right change k (clamped); centre
--- turns an edge op clockwise. Two-cell ops are turned by Grid:rotate instead.
-function Ops.click(op, params, part)
+-- Edit a placed tile's params in place. Left/right change k by step (default 1,
+-- clamped); centre turns an edge op clockwise and ignores step. Two-cell ops are
+-- turned by Grid:rotate instead.
+function Ops.click(op, params, part, step)
     if part == "centre" then
         if Ops.has_edge(op) then
             local i = index_of(Ops.EDGES, params.edge or "top") or 1
@@ -126,7 +127,7 @@ function Ops.click(op, params, part)
         end
     elseif Ops.has_scalar(op) then
         local min, max = Ops.range(op)
-        local delta = part == "left" and -1 or 1
+        local delta = (part == "left" and -1 or 1) * (step or 1)
         local k = params.scalar or DEFS[op].k.default
         params.scalar = math.max(min, math.min(max, k + delta))
     end

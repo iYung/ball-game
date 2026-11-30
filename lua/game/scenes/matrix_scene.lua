@@ -1863,7 +1863,8 @@ function MatrixScene:_mouse_pressed_inner(mx, my, btn)
                 if not self.palette:is_drag() then self.grid:rotate(cx, cy) end
             else
                 local left = cell_top_left(cx, cy)
-                Ops.click(tile.op, tile.params, Ops.part(mx - left, CELL_SIZE))
+                local step = love.keyboard.isDown("lshift", "rshift") and 10 or 1
+                Ops.click(tile.op, tile.params, Ops.part(mx - left, CELL_SIZE), step)
             end
             return
         end

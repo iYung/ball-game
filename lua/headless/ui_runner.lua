@@ -223,9 +223,22 @@ local function require_element(ctx, sel, need_enabled)
     return e
 end
 
-local function click_element(ctx, e, b, px, py)
+-- Clicks `e` at its centre, or at x = px if given. `shift` holds a virtual
+-- Shift key for this one click.
+local function click_element(ctx, e, b, px, shift)
     local x, y = UI.centre(e.rect)
-    do_click(ctx, px or x, py or y, b)
+    if shift then Stubs.set_key_down("lshift", true) end
+    do_click(ctx, px or x, y, b)
+    if shift then Stubs.set_key_down("lshift", false) end
+end
+
+-- x of a click on the left, centre (also nil) or right part of rect `r`.
+-- Fails with "<what> '<part>'" for any other part.
+local function part_x(r, part, what)
+    if not part or part == "centre" then return (UI.centre(r)) end
+    if part == "left" then return math.floor(r.x + r.w / 6 + 0.5) end
+    if part == "right" then return math.floor(r.x + 5 * r.w / 6 + 0.5) end
+    fail(what .. " '" .. tostring(part) .. "'")
 end
 
 local function current_matrix(ctx)
@@ -294,11 +307,13 @@ end
 handlers.click       = raw_click(1)
 handlers.right_click = raw_click(2)
 
+-- Argument: a label string, or a selector table with optional `part` and `shift`.
 local function button_click(b)
     return function(ctx, sel)
         settle(ctx)
         local e = require_element(ctx, sel, true)
-        click_element(ctx, e, b)
+        local opts = type(sel) == "table" and sel or {}
+        click_element(ctx, e, b, part_x(e.rect, opts.part, "bad part"), opts.shift)
         run_frame(ctx)
     end
 end
@@ -310,17 +325,7 @@ local function cell_click(b)
         settle(ctx)
         local cx, cy = arg[1] or arg.x, arg[2] or arg.y
         local e = require_element(ctx, { id = "cell:" .. tostring(cx) .. "," .. tostring(cy) }, true)
-        local r = e.rect
-        local part = arg.part or "centre"
-        local px, py = UI.centre(r)
-        if part == "left" then
-            px = math.floor(r.x + r.w / 6 + 0.5)
-        elseif part == "right" then
-            px = math.floor(r.x + 5 * r.w / 6 + 0.5)
-        elseif part ~= "centre" then
-            fail("bad cell part '" .. tostring(part) .. "'")
-        end
-        click_element(ctx, e, b, px, py)
+        click_element(ctx, e, b, part_x(e.rect, arg.part, "bad cell part"), arg.shift)
         run_frame(ctx)
     end
 end
@@ -508,6 +513,7 @@ function UIRunner.run_spec(spec, opts)
     opts = opts or {}
     local step_index = nil
 
+    Stubs.reset_keys()
     local ok, err = pcall(function()
         local Progress   = require("lua/game/progress")
         local make_scene = opts.make_scene or spec.make_scene or function(sm)
@@ -556,6 +562,8 @@ function UIRunner.run_spec(spec, opts)
             handlers[k](ctx, step[k])
         end
     end)
+    -- A scene that errored mid-click must not leave a key held for later specs.
+    Stubs.reset_keys()
 
     if ok then return true, nil end
 

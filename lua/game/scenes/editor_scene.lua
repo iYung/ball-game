@@ -43,6 +43,8 @@ local SEL_W    = 30   -- input selector buttons on the INPUT heading row
 local SEL_H    = 20
 local SEL_STEP = 34
 
+local CELL_LIMIT = 99   -- matrix cells clamp to -CELL_LIMIT..CELL_LIMIT
+
 local EDITOR_PALETTE = {
     { id="editor:pal:source",   kind="source",  label="SRC"  },
     { id="editor:pal:source2",  kind="source2", label="SRC2" },
@@ -87,6 +89,11 @@ local function fmt_values(values)
         rows[#rows+1] = "{" .. table.concat(cells, ",") .. "}"
     end
     return "{ " .. table.concat(rows, ", ") .. " }"
+end
+
+-- How far one left click steps a number: 10 while either Shift key is held.
+local function click_step()
+    return love.keyboard.isDown("lshift", "rshift") and 10 or 1
 end
 
 local function is_two_cell_tile(tile)
@@ -723,9 +730,10 @@ end
 
 function EditorScene:_cell_click(mat, r, c, mx, rect_x)
     local v = mat.values[r][c] or 0
-    if mx < rect_x + MAT_CS / 3 then v = v - 1
-    else                              v = v + 1 end
-    mat.values[r][c] = math.max(-9, math.min(9, v))
+    local step = click_step()
+    if mx < rect_x + MAT_CS / 3 then v = v - step
+    else                              v = v + step end
+    mat.values[r][c] = math.max(-CELL_LIMIT, math.min(CELL_LIMIT, v))
 end
 
 -- ── Clipboard ──────────────────────────────────────────────────────────────
@@ -832,7 +840,8 @@ function EditorScene:mouse_pressed(mx, my, btn)
                 if is_op and Ops.is_two_cell(tile.op) then
                     self._grid:rotate(cx, cy)
                 elseif is_op and Ops.has_scalar(tile.op) then
-                    Ops.click(tile.op, tile.params, Ops.part(mx - e.rect.x, CELL_SIZE))
+                    Ops.click(tile.op, tile.params, Ops.part(mx - e.rect.x, CELL_SIZE),
+                        click_step())
                 else
                     self:_place_at(cx, cy)
                 end
